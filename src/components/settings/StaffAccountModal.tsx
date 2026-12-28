@@ -1,18 +1,21 @@
 import { useState } from 'react';
 import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import * as staffApi from '../../lib/api/staff';
-import type { CreatedStaff } from '../../types/staff';
+import type { CreatedStaff, StaffRole } from '../../types/staff';
 import { BottomSheet } from '../ui/BottomSheet';
 export function StaffAccountModal({
   onClose,
   onInvited,
+  defaultRole,
 }: {
   onClose: () => void;
   onCreated: (staff: CreatedStaff) => void;
   onInvited: (email: string) => void;
+  defaultRole: StaffRole;
 }) {
   const { inviteStaff } = useBusinessApi(staffApi);
   const [email, setEmail] = useState('');
+  const [role, setRole] = useState<StaffRole>(defaultRole);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   return (
@@ -25,7 +28,7 @@ export function StaffAccountModal({
           setPending(true);
           setError('');
           try {
-            await inviteStaff({ name: '', email: email.trim() });
+            await inviteStaff({ name: '', email: email.trim(), role });
             onInvited(email.trim());
             onClose();
           } catch (err) {
@@ -35,6 +38,18 @@ export function StaffAccountModal({
           }
         }}
       >
+        <label className="block">
+          Role
+          <select
+            value={role}
+            onChange={(event) => setRole(event.target.value as StaffRole)}
+            className="input w-full"
+          >
+            <option value="staff">Staff</option>
+            <option value="manager">Manager</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
         <label className="block">
           Email
           <input

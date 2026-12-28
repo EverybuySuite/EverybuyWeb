@@ -5,6 +5,7 @@ import { useTheme } from '../../lib/hooks/useTheme';
 import { updateMyName } from '../../lib/api/me';
 import { ApiError } from '../../lib/api/client';
 import { formatShortDate } from '../../lib/utils/format';
+import { authClient } from '../../lib/auth-client';
 import { TeamSection } from '../../components/settings/TeamSection';
 import { ShopSettingsSection } from '../../components/settings/ShopSettingsSection';
 import {
@@ -41,6 +42,8 @@ export function SettingsPage() {
       : null;
   });
   const [signingOut, setSigningOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
 
   const currentName = me?.name ?? user?.name ?? '';
   // `null` means "no unsaved edit", so the field follows the loaded profile
@@ -102,6 +105,26 @@ export function SettingsPage() {
       );
     } finally {
       setSavingName(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (deletingAccount) return;
+    if (me?.businesses.some((business) => business.role === 'owner')) {
+      setDeleteMessage(
+        'Transfer ownership or close every active business you own before deleting your account.',
+      );
+      return;
+    }
+    if (!window.confirm('Permanently delete your account? This cannot be undone.')) return;
+    setDeletingAccount(true);
+    setDeleteMessage(null);
+    const result = await authClient.deleteUser();
+    setDeletingAccount(false);
+    if (result.error) setDeleteMessage(result.error.message || 'Unable to delete account.');
+    else {
+      await signOut();
+      void navigate('/signin', { replace: true });
     }
   }
 
@@ -461,6 +484,37 @@ export function SettingsPage() {
       <Link className="text-sm font-semibold underline" to="/businesses">
         Choose or create a business
       </Link>
+      {me && (
+        <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 space-y-3">
+          <h2 className="font-bold text-[color:var(--color-ink)]">Account and business access</h2>
+          <p className="text-sm text-[color:var(--color-muted)]">
+            Account security stays available globally. To delete this account, first transfer
+            ownership or close each active business you own.
+          </p>
+          <button
+            type="button"
+            onClick={() => void handleDeleteAccount()}
+            disabled={deletingAccount}
+            className="h-10 px-4 rounded-lg border border-[color:var(--color-border)] text-sm font-semibold disabled:opacity-60"
+          >
+            {deletingAccount ? 'Deleting…' : 'Delete account'}
+          </button>
+          {deleteMessage && (
+            <p role="alert" className="text-sm text-[color:var(--color-danger-ink)]">
+              {deleteMessage}
+            </p>
+          )}
+        </section>
+      )}
+      {isOwner && activeBusiness && (
+        <BusinessManagement
+          businessId={activeBusiness.id}
+          onClosed={async () => {
+            await refreshMe();
+            void navigate('/businesses', { replace: true });
+          }}
+        />
+      )}
       <ShopSettingsSection canEdit={isOwner} />
 
       <TeamSection currentUserId={me?.userId ?? user?.id ?? null} />
@@ -530,5 +584,50 @@ function ThemeOption({
       {icon}
       {label}
     </button>
+  );
+}
+
+function BusinessManagement({
+  businessId,
+  onClosed,
+}: {
+  businessId: string;
+  onClosed: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <section className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 space-y-3">
+      <h2 className="font-bold text-[color:var(--color-ink)]">Close business</h2>
+      <p className="text-sm text-[color:var(--color-muted)]">
+        Closing archives this business and removes it from active business access.
+      </p>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          if (!window.confirm('Close and archive this business?')) return;
+          setBusy(true);
+          setError('');
+          try {
+            const { closeBusiness } = await import('../../lib/api/businesses');
+            await closeBusiness(businessId);
+            await onClosed();
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : 'Unable to close business.');
+          } finally {
+            setBusy(false);
+          }
+        }}
+        className="h-10 px-4 rounded-lg border border-[color:var(--color-border)] text-sm font-semibold disabled:opacity-60"
+      >
+        {busy ? 'Closing…' : 'Close business'}
+      </button>
+      {error && (
+        <p role="alert" className="text-sm text-[color:var(--color-danger-ink)]">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }

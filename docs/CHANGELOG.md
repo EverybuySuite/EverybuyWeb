@@ -1,3 +1,10 @@
+# 2026-12-28 — W-10 through W-12 · Business settings, team roles and final checks
+
+- Kept account security, passkey, and two-factor routes global. Account settings explain that deleting an account is blocked while the user owns an active business, and direct users to transfer ownership or archive the business first. Added an owner-only close action for the active business.
+- Expanded business team invitations to choose staff, manager, or admin roles. Added invitation resend and cancellation, owner-only admin promotion (server enforces the two-owner cap), and ownership transfer with confirmation. Team mutation controls are hidden from non-owners and self-demotion is disabled.
+- Verified `bun check`, `bun lint`, `bun fmt --check`, `bun test` (126 tests), and Vite production build with zero errors or warnings. Existing automated coverage includes signup, verification POST behavior, invitation acceptance, business caps, per-tab selection, and delayed request cancellation/cache eviction.
+- Live two-tab browser verification could not run because no browser automation package/runtime is available in this environment. This remains an explicit W-12 follow-up.
+
 # 2026-12-28 — W-07 through W-09 · Business requests, switching and cache isolation
 
 - Centralized operational URL prefixing in `businessFetch`, with explicit business IDs bound from each mounted view. Products, catalog, customers, expenses, reports, sales, settings, stock, stocktakes and audit use tenant paths. Authentication, account profile and passkeys remain global.

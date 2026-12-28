@@ -1,7 +1,7 @@
 # progress.md — Everybuy Web Multi-Tenant SaaS Migration Tracker
 **Last Updated:** 2026-12-28
 **Active Phase:** Phase 3 — Settings Split, Team/Roles UI & End-to-End Verification
-**Next Recommended Task:** W-10
+**Next Recommended Task:** Complete live two-tab browser verification
 **Dependency Gate:** Backend S-23 completed and frozen contract verified.
 
 --------------------------------------------------------------------------------
@@ -18,10 +18,10 @@
 
 #### Summary Snapshot
 *   **Total Planned Tasks:** 12
-*   **Completed:** 9
+*   **Completed:** 11
 *   **Working:** 0
 *   **Blocked:** 0
-*   **Not Started:** 3
+*   **Not Started:** 0
 *(Keep these counts accurate whenever you change a task's status.)*
 
 --------------------------------------------------------------------------------
@@ -56,9 +56,9 @@
 #### Phase 3 — Settings Split, Team/Roles UI & End-to-End Verification
 | ID | Feature / Task | Depends On | Status | Acceptance Criteria | Notes / Blockers |
 | -- | -------------- | ---------- | ------ | ------------------- | ---------------- |
-| W-10 | Separate Account Settings from Business Settings & scope `ShopSettingsSection.tsx` | W-09 | not started | Keep `SecuritySettingsPage.tsx`, `PasskeySettings.tsx`, and `TwoFactorSettings.tsx` strictly global. Surface clear **sole-owner account-deletion block** message with guidance (promote/transfer or close business first). Scope `ShopSettingsSection.tsx` (plus owner-only close/archive business) to the active business and role. | — |
-| W-11 | Update `TeamSection.tsx` & `StaffAccountModal.tsx` for 4 roles + 2-owner cap | W-10 | not started | Migrate team/member/invite UI onto the finalized Better Auth `organization` API contract for `owner`, `admin`, `manager`, `staff`. Hide unauthorized controls per role matrix (backend enforces security). Support owner-only promote `admin` -> `owner` (max 2 owners), demote/transfer ownership, and pending invite resend/cancel. | — |
-| W-12 | Two-business browser verification, multi-tab test & final build checks | W-11 | not started | Verify with a user belonging to Business A (`manager`) and Business B (`owner`): switching updates Inventory, Sales, Customers, Stocktakes, Expenses, Reports, Audit, Settings, and Team with zero leaked cached rows; two open tabs stay isolated; signup + email verification + invite acceptance + caps + sole-owner deletion block all work cleanly; light/dark themes preserved. Pass `bun check`, `bun lint`, `bun fmt --check`, `bun test`, and `vite build` with zero errors/warnings. | — |
+| W-10 | Separate Account Settings from Business Settings & scope `ShopSettingsSection.tsx` | W-09 | completed | Keep `SecuritySettingsPage.tsx`, `PasskeySettings.tsx`, and `TwoFactorSettings.tsx` strictly global. Surface clear **sole-owner account-deletion block** message with guidance (promote/transfer or close business first). Scope `ShopSettingsSection.tsx` (plus owner-only close/archive business) to the active business and role. | Global account security remains under /settings/security. Settings explains server sole-owner deletion block; owner-only business close archives the selected business. |
+| W-11 | Update `TeamSection.tsx` & `StaffAccountModal.tsx` for 4 roles + 2-owner cap | W-10 | completed | Migrate team/member/invite UI onto the finalized Better Auth `organization` API contract for `owner`, `admin`, `manager`, `staff`. Hide unauthorized controls per role matrix (backend enforces security). Support owner-only promote `admin` -> `owner` (max 2 owners), demote/transfer ownership, and pending invite resend/cancel. | Organization roles, invite roles/resend/cancel and owner promotion/transfer are wired. Backend enforces role and two-owner limit. |
+| W-12 | Two-business browser verification, multi-tab test & final build checks | W-11 | blocked | Verify with a user belonging to Business A (`manager`) and Business B (`owner`): switching updates Inventory, Sales, Customers, Stocktakes, Expenses, Reports, Audit, Settings, and Team with zero leaked cached rows; two open tabs stay isolated; signup + email verification + invite acceptance + caps + sole-owner deletion block all work cleanly; light/dark themes preserved. Pass `bun check`, `bun lint`, `bun fmt --check`, `bun test`, and `vite build` with zero errors/warnings. | All required checks pass (126 tests, zero warnings). Automated tests cover tab-scoped selection, signup, invite acceptance, caps and cache cancellation. Live two-tab browser verification unavailable: no browser automation installed. |
 
 --------------------------------------------------------------------------------
 
@@ -66,6 +66,7 @@
 | Date | Task ID | Issue / Blocker | Needed Decision / Action | Resolution Status |
 | ---- | ------- | --------------- | ------------------------ | ----------------- |
 | 2026-12-28 | W-07–W-09 | Registry installation failed with DNSResolveFailed. | Installed cached TanStack Query 5.104.1 using checked-in local package archives and lockfile. | Resolved; all checks pass. |
+| 2026-12-28 | W-12 | Live multi-business, two-tab browser verification requires browser automation/runtime unavailable in this environment. | Run browser scenario with a manager in Business A and owner in Business B. | Open; automated isolation and flow tests pass. |
 
 --------------------------------------------------------------------------------
 

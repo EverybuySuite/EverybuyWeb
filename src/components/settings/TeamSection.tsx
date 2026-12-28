@@ -1,6 +1,9 @@
 import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useState } from 'react';
 import * as staffApi from '../../lib/api/staff';
+import { resendStaffInvitation } from '../../lib/api/staff';
+import { promoteBusinessOwner, transferBusinessOwnership } from '../../lib/api/businesses';
+import { useAuth } from '../../app/auth/auth-context';
 import { ApiError } from '../../lib/api/client';
 import {
   invitationStatusLabel,
@@ -28,6 +31,8 @@ interface TeamSectionProps {
 }
 
 export function TeamSection({ currentUserId }: TeamSectionProps) {
+  const { businessId, activeBusiness } = useAuth();
+  const isOwner = activeBusiness?.role === 'owner';
   const { deleteStaffInvitation, fetchStaff, fetchStaffInvitations, updateStaff } =
     useBusinessApi(staffApi);
   const [members, setMembers] = useState<StaffMember[]>([]);
@@ -120,13 +125,17 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
 
   async function changeRole(member: StaffMember, role: StaffRole) {
     if (pendingMember || role === member.role) return;
+    if (role === 'owner') {
+      setRowError('Use Promote to owner. Ownership is limited to two people per business.');
+      return;
+    }
     setPendingMember(member.staffId);
     setRowError(null);
     setNotice(null);
     try {
       const updated = await updateStaff(member.staffId, { role });
       applyUpdated(updated);
-      setNotice(`${member.name} is now ${role === 'owner' ? 'an owner' : 'staff'}.`);
+      setNotice(`${member.name} is now ${role}.`);
       setEditingMemberId(null);
     } catch (err: unknown) {
       setRowError(
@@ -391,7 +400,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
                         {formatShortDate(member.createdAt)}
                       </td>
                       <td className="py-3 px-5 text-right">
-                        {!isSelf && (
+                        {!isSelf && isOwner && (
                           <div className="flex items-center justify-end gap-2">
                             <button
                               type="button"
@@ -418,15 +427,74 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
                                 id={`role-${member.staffId}`}
                                 label={`Role for ${member.name}`}
                                 value={member.role}
-                                disabled={busy || member.role === 'owner'}
+                                disabled={busy || member.role === 'owner' || (isOwner && isSelf)}
                                 onChange={(value) => void changeRole(member, value as StaffRole)}
                                 options={[
-                                  { value: 'staff', label: 'staff' },
+                                  { value: 'staff', label: 'Staff' },
                                   { value: 'manager', label: 'Manager' },
                                   { value: 'admin', label: 'Admin' },
                                 ]}
                                 className="w-[130px] shrink-0"
                               />
+                              {isOwner && member.role === 'admin' && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void (async () => {
+                                      try {
+                                        await promoteBusinessOwner(businessId!, member.userId);
+                                        retry();
+                                        setNotice(`${member.name} is now an owner.`);
+                                      } catch (error) {
+                                        setRowError(
+                                          error instanceof Error
+                                            ? error.message
+                                            : 'Unable to promote owner.',
+                                        );
+                                      }
+                                    })()
+                                  }
+                                  className="text-xs font-semibold"
+                                >
+                                  Promote to owner
+                                </button>
+                              )}
+                              {isOwner &&
+                                member.role === 'owner' &&
+                                member.userId !== currentUserId && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void (async () => {
+                                        if (
+                                          !window.confirm(
+                                            `Transfer business ownership to ${member.name}?`,
+                                          )
+                                        )
+                                          return;
+                                        try {
+                                          await transferBusinessOwnership(
+                                            businessId!,
+                                            member.userId,
+                                          );
+                                          retry();
+                                          setNotice(`Ownership transferred to ${member.name}.`);
+                                        } catch (error) {
+                                          setRowError(
+                                            error instanceof Error
+                                              ? error.message
+                                              : 'Unable to transfer ownership.',
+                                          );
+                                        }
+                                      })()
+                                    }
+                                    className="text-xs font-semibold"
+                                  >
+                                    Transfer ownership
+                                  </button>
+                                )}
                               <button
                                 type="button"
                                 onClick={() => void toggleActive(member)}
@@ -475,7 +543,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
                     </span>
                     <div className="flex items-center gap-2">
                       <RoleBadge role={member.role} />
-                      {!isSelf && (
+                      {!isSelf && isOwner && (
                         <>
                           <button
                             type="button"
@@ -502,10 +570,10 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
                               id={`role-m-${member.staffId}`}
                               label={`Role for ${member.name}`}
                               value={member.role}
-                              disabled={busy || member.role === 'owner'}
+                              disabled={busy || member.role === 'owner' || (isOwner && isSelf)}
                               onChange={(value) => void changeRole(member, value as StaffRole)}
                               options={[
-                                { value: 'staff', label: 'staff' },
+                                { value: 'staff', label: 'Staff' },
                                 { value: 'manager', label: 'Manager' },
                                 { value: 'admin', label: 'Admin' },
                               ]}
@@ -579,14 +647,39 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
                     </div>
                   </div>
                   {status !== 'accepted' && (
-                    <button
-                      type="button"
-                      onClick={() => void revokeInvitation(invitation)}
-                      disabled={pendingInvite === invitation.id}
-                      className="inline-flex h-11 w-full shrink-0 items-center justify-center rounded-[6px] border border-[color:var(--color-border)] text-[11px] font-semibold text-[color:var(--color-danger-ink)] hover:bg-[color:var(--color-danger-bg)] transition-colors disabled:opacity-60 sm:h-8 sm:w-auto sm:px-3"
-                    >
-                      {pendingInvite === invitation.id ? 'Revoking…' : 'Revoke'}
-                    </button>
+                    <div className="flex gap-2">
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void (async () => {
+                              try {
+                                await resendStaffInvitation(businessId!, invitation.email, 'staff');
+                                setNotice(`Invitation resent to ${invitation.email}.`);
+                                retry();
+                              } catch (error) {
+                                setRowError(
+                                  error instanceof Error
+                                    ? error.message
+                                    : 'Unable to resend invitation.',
+                                );
+                              }
+                            })()
+                          }
+                          className="text-xs font-semibold"
+                        >
+                          Resend
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void revokeInvitation(invitation)}
+                        disabled={pendingInvite === invitation.id}
+                        className="inline-flex h-11 w-full shrink-0 items-center justify-center rounded-[6px] border border-[color:var(--color-border)] text-[11px] font-semibold text-[color:var(--color-danger-ink)] hover:bg-[color:var(--color-danger-bg)] transition-colors disabled:opacity-60 sm:h-8 sm:w-auto sm:px-3"
+                      >
+                        {pendingInvite === invitation.id ? 'Revoking…' : 'Cancel'}
+                      </button>
+                    </div>
                   )}
                 </li>
               );
@@ -601,6 +694,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
 
       {modalOpen && (
         <StaffAccountModal
+          defaultRole="staff"
           onClose={() => setModalOpen(false)}
           onCreated={handleCreated}
           onInvited={handleInvited}

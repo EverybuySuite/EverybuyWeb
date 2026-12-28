@@ -68,7 +68,7 @@ export async function updateStaff(
 }
 export async function inviteStaff(
   businessId: string,
-  input: { name: string; email: string },
+  input: { name: string; email: string; role?: StaffMember['role'] },
 ): Promise<InviteStaffResult> {
   requireBusiness(businessId);
   const signal = businessRequestSignal();
@@ -77,7 +77,7 @@ export async function inviteStaff(
       organizationId: businessId,
       email: input.email,
       fetchOptions: { signal },
-      role: 'staff',
+      role: input.role ?? 'staff',
       resend: true,
     }),
   );
@@ -112,6 +112,13 @@ export async function fetchStaffInvitations(businessId: string): Promise<StaffIn
       }));
     },
   });
+}
+export async function resendStaffInvitation(
+  businessId: string,
+  email: string,
+  role: StaffMember['role'] = 'staff',
+): Promise<InviteStaffResult> {
+  return inviteStaff(businessId, { name: '', email, role });
 }
 export async function deleteStaffInvitation(
   businessId: string,
