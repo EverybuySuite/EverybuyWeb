@@ -1,14 +1,18 @@
-import type { StaffRole } from './staff';
+import type { BusinessRole } from '../lib/permissions';
 
-/**
- * `GET /api/v1/me` (StaffGuard) returns an **array** with one item.
- * `404`/`403` mean the signed-in user has no active staff record.
- */
+export interface Business {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  role: BusinessRole;
+  createdAt: string;
+}
+
 export interface Me {
   userId: string;
-  staffId: string;
   name: string;
   email: string;
-  role: StaffRole;
-  active: boolean;
+  businesses: Business[];
+  creationCap: { ownedCount: number; limit: number; canCreateBusiness: boolean };
 }

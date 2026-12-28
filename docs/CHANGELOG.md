@@ -1,3 +1,11 @@
+# 2026-12-28 — W-04 through W-06 · Registration and business onboarding
+
+- Added public registration at `/signup` and a sign-in link to it. Both verification resend paths wait for a confirmed Better Auth POST and display failures. Invalid or expired verification callbacks offer a way to request another link.
+- Updated the session provider for the global profile, membership roles and creation cap from `GET /api/v1/me`. Each tab stores its choice by user ID in `sessionStorage`. A sole membership opens automatically. Users with multiple memberships and no saved selection see the picker. Account security remains accessible without a business.
+- Added `/businesses` for creation, selection and pending invitations. Replaced public token/password acceptance with authenticated Better Auth organization preview and acceptance. Creating or joining a business refreshes memberships and selects the returned organization ID before navigation.
+- Verified Bun type checking, lint, formatting, 121 tests and the Vite production build. Replaced obsolete staff-token tests with organization, onboarding and tab-selection coverage. Four temporary DOM checks used mocked HTTP responses for signup, verification retries, creation, cap conflicts and both invitation entry points.
+- Deployment requires public signup enabled on the server. The server emails links under its auth origin at `/organization/accept-invitation?id=…`. Route this path to the web app or use the in-app pending list. Live email delivery and real multi-tab browser testing remain unverified. Business-scoped operational requests follow in W-07.
+
 # 2026-12-28 — W-01 through W-03 · Backend contract and web tooling
 
 - Verified S-23 completion and copied the frozen backend API contract, including organization routes, permissions, error codes, the two-owned-business limit and the two-owner limit per business.

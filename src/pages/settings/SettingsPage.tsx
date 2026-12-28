@@ -26,7 +26,7 @@ interface Notice {
 }
 
 export function SettingsPage() {
-  const { user, me, isOwner, refreshMe, refreshSession, signOut } = useAuth();
+  const { user, me, activeBusiness, isOwner, refreshMe, refreshSession, signOut } = useAuth();
   const { preference, setPreference } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -36,7 +36,7 @@ export function SettingsPage() {
     return state?.ownerOnly === true
       ? {
           tone: 'error',
-          message: 'Security settings require owner access.',
+          message: 'These business settings require owner access.',
         }
       : null;
   });
@@ -263,14 +263,14 @@ export function SettingsPage() {
                       : 'bg-[color:var(--color-subtle)] text-[color:var(--color-muted)]'
                   }`}
                 >
-                  {me?.role ?? 'Unknown'}
+                  {activeBusiness?.role ?? 'Unknown'}
                 </span>
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-[color:var(--color-muted)]">Staff access</dt>
+              <dt className="text-[color:var(--color-muted)]">Business access</dt>
               <dd className="font-semibold text-[color:var(--color-ink)]">
-                {me ? (me.active ? 'Active' : 'Inactive') : 'No staff record'}
+                {activeBusiness ? 'Active' : 'No business selected'}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4">
@@ -314,47 +314,42 @@ export function SettingsPage() {
           </div>
         </section>
 
-        {isOwner && (
-          <section
-            aria-labelledby="security-heading"
-            className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5"
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-ink)]">
-                <ShieldIcon size={18} />
-              </div>
-              <div className="min-w-0">
-                <h2
-                  id="security-heading"
-                  className="text-sm font-bold text-[color:var(--color-ink)]"
-                >
-                  Security
-                </h2>
-                <p className="mt-1 text-xs text-[color:var(--color-muted)]">
-                  Owner-only controls for authenticator-app 2FA, recovery codes and passkeys.
-                </p>
-              </div>
+        <section
+          aria-labelledby="security-heading"
+          className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5"
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-ink)]">
+              <ShieldIcon size={18} />
             </div>
+            <div className="min-w-0">
+              <h2 id="security-heading" className="text-sm font-bold text-[color:var(--color-ink)]">
+                Security
+              </h2>
+              <p className="mt-1 text-xs text-[color:var(--color-muted)]">
+                Manage authenticator-app 2FA, recovery codes and passkeys.
+              </p>
+            </div>
+          </div>
 
-            <div className="mt-4 flex items-center justify-between gap-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-subtle)] p-3">
-              <div>
-                <p className="text-[11px] font-medium text-[color:var(--color-muted)]">
-                  Authenticator app
-                </p>
-                <p className="text-xs font-semibold text-[color:var(--color-ink)]">
-                  {user?.twoFactorEnabled ? 'Enabled' : 'Not enabled'}
-                </p>
-              </div>
-              <Link
-                to="/settings/security"
-                className="inline-flex h-11 shrink-0 items-center gap-1 rounded-[8px] px-3 text-xs font-semibold text-[color:var(--color-accent-ink)] hover:bg-[color:var(--color-surface)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)] sm:h-9"
-              >
-                Manage
-                <ChevronRightIcon size={14} />
-              </Link>
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-subtle)] p-3">
+            <div>
+              <p className="text-[11px] font-medium text-[color:var(--color-muted)]">
+                Authenticator app
+              </p>
+              <p className="text-xs font-semibold text-[color:var(--color-ink)]">
+                {user?.twoFactorEnabled ? 'Enabled' : 'Not enabled'}
+              </p>
             </div>
-          </section>
-        )}
+            <Link
+              to="/settings/security"
+              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-[8px] px-3 text-xs font-semibold text-[color:var(--color-accent-ink)] hover:bg-[color:var(--color-surface)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)] sm:h-9"
+            >
+              Manage
+              <ChevronRightIcon size={14} />
+            </Link>
+          </div>
+        </section>
 
         {isOwner && (
           <section
@@ -463,6 +458,9 @@ export function SettingsPage() {
         </section>
       </div>
 
+      <Link className="text-sm font-semibold underline" to="/businesses">
+        Choose or create a business
+      </Link>
       <ShopSettingsSection canEdit={isOwner} />
 
       <TeamSection currentUserId={me?.userId ?? user?.id ?? null} />

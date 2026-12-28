@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { ApiError } from './client';
-import {
-  acceptStaffInvitation,
-  fetchStaffInvitations,
-  inviteStaff,
-  previewStaffInvitation,
-} from './staff';
+import { fetchStaffInvitations, inviteStaff } from './staff';
 
 const originalFetch = globalThis.fetch;
 
@@ -33,59 +27,6 @@ afterEach(() => {
 });
 
 describe('staff invitation API', () => {
-  test('previews an invitation with the raw token in the query string', async () => {
-    const preview = {
-      name: 'Ada Obi',
-      email: 'ada@example.com',
-      expiresAt: '2026-10-31T12:00:00.000Z',
-    };
-    const { request } = mockJson(preview);
-
-    await expect(previewStaffInvitation('a'.repeat(64))).resolves.toEqual(preview);
-
-    expect(request()?.url).toBe(
-      `http://localhost:3000/api/v1/staff/invite/preview?token=${'a'.repeat(64)}`,
-    );
-    expect(request()?.init?.method).toBeUndefined();
-    expect(request()?.init?.credentials).toBe('include');
-  });
-
-  test('surfaces an invalid invitation as an ApiError with status 400', async () => {
-    mockJson({ message: 'Invitation is invalid, expired, or already used' }, 400);
-
-    const error = await previewStaffInvitation('b'.repeat(64)).catch((err: unknown) => err);
-
-    expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).status).toBe(400);
-  });
-
-  test('accepts an invitation with the exact backend body', async () => {
-    const result = {
-      message: 'Staff account created successfully',
-      staff: {
-        staffId: 'staff-1',
-        userId: 'user-1',
-        name: 'Ada Obi',
-        email: 'ada@example.com',
-        role: 'Staff' as const,
-        active: true,
-      },
-    };
-    const { request } = mockJson(result);
-
-    await expect(
-      acceptStaffInvitation({ token: 'c'.repeat(64), password: 'long-password' }),
-    ).resolves.toEqual(result);
-
-    expect(request()?.url).toBe('http://localhost:3000/api/v1/staff/invite/accept');
-    expect(request()?.init?.method).toBe('POST');
-    expect(request()?.init?.credentials).toBe('include');
-    expect(JSON.parse(String(request()?.init?.body))).toEqual({
-      token: 'c'.repeat(64),
-      password: 'long-password',
-    });
-  });
-
   test('creates an email invitation with the backend fields only', async () => {
     const { request } = mockJson({
       message: 'Staff invitation sent',

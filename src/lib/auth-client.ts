@@ -17,6 +17,7 @@ export const authClient = createAuthClient({
   basePath: '/api/v1/auth',
   fetchOptions: {
     credentials: 'include',
+    customFetchImpl: (input, init) => globalThis.fetch(input, init),
   },
   plugins: [passkeyClient(), organizationClient({ ac, roles })],
 });

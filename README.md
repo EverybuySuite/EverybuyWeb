@@ -70,7 +70,9 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for setup details.
 - `/customers` — customer directory, statements and repayments
 - `/overview` — daily and monthly reports (sales, receipts, debt, product sales, closing stock, and profit)
 - `/settings` — profile, appearance, team management and session
-- `/accept-invite` — staff invitation landing page (public)
+- `/signup` — registration and verification resend (requires backend `ALLOW_PUBLIC_SIGNUP=true`)
+- `/businesses` — authenticated business picker, creation and invitations
+- `/invite/accept?id=…` and `/organization/accept-invitation?id=…` — invitation review for the verified recipient
 
 ## Conventions
 

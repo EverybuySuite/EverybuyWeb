@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { GuestRoute, OwnerRoute, ProtectedRoute } from '../app/auth/RouteGuards';
+import { BusinessRoute, GuestRoute, OwnerRoute, ProtectedRoute } from '../app/auth/RouteGuards';
 
+const SignUpPage = lazy(() => import('../pages/auth/SignUpPage'));
+const BusinessesPage = lazy(() => import('../pages/auth/BusinessesPage'));
 const InventoryLayout = lazy(() =>
   import('../components/layout/InventoryLayout').then((module) => ({
     default: module.InventoryLayout,
@@ -144,101 +146,115 @@ export function AppRouter() {
     <Suspense fallback={<RouteLoading />}>
       <Routes>
         {/* Public routes: never wrapped in ProtectedRoute or the dashboard. */}
-        <Route path="/invite/accept" element={<AcceptInvitePage />} />
+
         <Route path="/accept-invite" element={<LegacyInviteRedirect />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<GuestRoute />}>
+          <Route path="/signup" element={<SignUpPage />} />
           <Route path="/signin" element={<SignInPage />} />
         </Route>
         <Route element={<ProtectedRoute />}>
-          {/* Top-level destinations keep the five-tab mobile navigation. */}
-          <Route element={<InventoryLayout />}>
-            <Route index element={<Navigate to="/inventory" replace />} />
-            <Route path="/inventory" element={<InventoryPage />} />
-            <Route path="/movements" element={<StockMovementsPage />} />
-            <Route path="/stocktakes" element={<StockTakesPage />} />
-            <Route path="/sales" element={<SalesPage />} />
-            <Route path="/customers" element={<CustomersPage />} />
-            <Route path="/expenses" element={<ExpensesPage />} />
-            <Route path="/audit" element={<AuditPage />} />
-            <Route path="/overview" element={<OverviewPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/team" element={<Navigate to="/settings" replace />} />
+          <Route path="/invite/accept" element={<AcceptInvitePage />} />
+          <Route path="/organization/accept-invitation" element={<AcceptInvitePage />} />
+          <Route path="/businesses" element={<BusinessesPage />} />
+          <Route
+            element={
+              <SubPageLayout back={{ fallback: '/businesses', label: 'Back to businesses' }} />
+            }
+          >
+            <Route path="/settings/security" element={<SecuritySettingsPage />} />
           </Route>
+          <Route element={<BusinessRoute />}>
+            {/* Top-level destinations keep the five-tab mobile navigation. */}
+            <Route element={<InventoryLayout />}>
+              <Route index element={<Navigate to="/inventory" replace />} />
+              <Route path="/inventory" element={<InventoryPage />} />
+              <Route path="/movements" element={<StockMovementsPage />} />
+              <Route path="/stocktakes" element={<StockTakesPage />} />
+              <Route path="/sales" element={<SalesPage />} />
+              <Route path="/customers" element={<CustomersPage />} />
+              <Route path="/expenses" element={<ExpensesPage />} />
+              <Route path="/audit" element={<AuditPage />} />
+              <Route path="/overview" element={<OverviewPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/team" element={<Navigate to="/settings" replace />} />
+            </Route>
 
-          {/* Sub-pages render without the mobile tab bar. Form screens get a
+            {/* Sub-pages render without the mobile tab bar. Form screens get a
               back button in the header; read-only detail screens keep their
               existing in-content back link. */}
-          <Route
-            element={
-              <SubPageLayout back={{ fallback: '/inventory', label: 'Back to inventory' }} />
-            }
-          >
-            <Route path="/inventory/new" element={<ProductSetupPage />} />
-            <Route path="/inventory/receive" element={<ReceiveStockPage />} />
-          </Route>
-          <Route
-            element={
-              <SubPageLayout
-                back={{
-                  fallback: (pathname) => pathname.replace(/\/edit$/, ''),
-                  label: 'Back to product',
-                }}
-              />
-            }
-          >
-            <Route path="/inventory/:id/edit" element={<ProductSetupPage />} />
-          </Route>
-          <Route element={<SubPageLayout />}>
-            <Route path="/inventory/:id" element={<ProductDetailPage />} />
-          </Route>
-
-          <Route element={<SubPageLayout back={{ fallback: '/sales', label: 'Back to sales' }} />}>
-            <Route path="/sales/new" element={<RecordSalePage />} />
-          </Route>
-          <Route element={<SubPageLayout />}>
-            <Route path="/sales/:id" element={<SaleDetailPage />} />
-          </Route>
-
-          <Route
-            element={
-              <SubPageLayout
-                back={{
-                  fallback: (pathname) => pathname.replace(/\/edit$/, ''),
-                  label: 'Back to customer',
-                }}
-              />
-            }
-          >
-            <Route path="/customers/:id/edit" element={<CustomerEditPage />} />
-          </Route>
-          <Route element={<SubPageLayout />}>
-            <Route path="/customers/:id" element={<CustomerDetailPage />} />
-          </Route>
-
-          <Route
-            element={
-              <SubPageLayout back={{ fallback: '/stocktakes', label: 'Back to stocktakes' }} />
-            }
-          >
-            <Route path="/stocktakes/:id" element={<StockTakeDetailPage />} />
-          </Route>
-
-          <Route element={<OwnerRoute />}>
             <Route
               element={
-                <SubPageLayout back={{ fallback: '/settings', label: 'Back to settings' }} />
+                <SubPageLayout back={{ fallback: '/inventory', label: 'Back to inventory' }} />
               }
             >
-              <Route path="/settings/security" element={<SecuritySettingsPage />} />
-              <Route path="/settings/catalog" element={<CatalogManagementPage />} />
-              <Route path="/settings/suppliers" element={<SupplierManagementPage />} />
+              <Route path="/inventory/new" element={<ProductSetupPage />} />
+              <Route path="/inventory/receive" element={<ReceiveStockPage />} />
             </Route>
-          </Route>
+            <Route
+              element={
+                <SubPageLayout
+                  back={{
+                    fallback: (pathname) => pathname.replace(/\/edit$/, ''),
+                    label: 'Back to product',
+                  }}
+                />
+              }
+            >
+              <Route path="/inventory/:id/edit" element={<ProductSetupPage />} />
+            </Route>
+            <Route element={<SubPageLayout />}>
+              <Route path="/inventory/:id" element={<ProductDetailPage />} />
+            </Route>
 
-          <Route element={<SubPageLayout />}>
-            <Route path="*" element={<NotFoundPage />} />
+            <Route
+              element={<SubPageLayout back={{ fallback: '/sales', label: 'Back to sales' }} />}
+            >
+              <Route path="/sales/new" element={<RecordSalePage />} />
+            </Route>
+            <Route element={<SubPageLayout />}>
+              <Route path="/sales/:id" element={<SaleDetailPage />} />
+            </Route>
+
+            <Route
+              element={
+                <SubPageLayout
+                  back={{
+                    fallback: (pathname) => pathname.replace(/\/edit$/, ''),
+                    label: 'Back to customer',
+                  }}
+                />
+              }
+            >
+              <Route path="/customers/:id/edit" element={<CustomerEditPage />} />
+            </Route>
+            <Route element={<SubPageLayout />}>
+              <Route path="/customers/:id" element={<CustomerDetailPage />} />
+            </Route>
+
+            <Route
+              element={
+                <SubPageLayout back={{ fallback: '/stocktakes', label: 'Back to stocktakes' }} />
+              }
+            >
+              <Route path="/stocktakes/:id" element={<StockTakeDetailPage />} />
+            </Route>
+
+            <Route element={<OwnerRoute />}>
+              <Route
+                element={
+                  <SubPageLayout back={{ fallback: '/settings', label: 'Back to settings' }} />
+                }
+              >
+                <Route path="/settings/catalog" element={<CatalogManagementPage />} />
+                <Route path="/settings/suppliers" element={<SupplierManagementPage />} />
+              </Route>
+            </Route>
+
+            <Route element={<SubPageLayout />}>
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
           </Route>
         </Route>
       </Routes>
@@ -252,6 +268,9 @@ function LegacyInviteRedirect() {
 }
 
 function getPageTitle(pathname: string): string {
+  if (pathname === '/signup') return 'Create account';
+  if (pathname === '/businesses') return 'Businesses';
+  if (pathname === '/organization/accept-invitation') return 'Accept invitation';
   if (pathname === '/signin') return 'Sign in';
   if (pathname === '/invite/accept' || pathname === '/accept-invite') {
     return 'Accept invitation';

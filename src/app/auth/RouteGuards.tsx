@@ -44,11 +44,12 @@ export function ProtectedRoute() {
   return <Outlet />;
 }
 
-/**
- * Requires the backend-reported Owner role. Staff are redirected to settings
- * rather than seeing a blank or forbidden page; the backend still enforces
- * authorization on every passkey and 2FA management request.
- */
+export function BusinessRoute() {
+  const { roleResolved, businessId } = useAuth();
+  if (!roleResolved) return <AuthLoadingScreen />;
+  return businessId ? <Outlet key={businessId} /> : <Navigate replace to="/businesses" />;
+}
+
 export function OwnerRoute() {
   const { status, isOwner, roleResolved } = useAuth();
   const location = useLocation();
@@ -72,6 +73,7 @@ export function OwnerRoute() {
 
 /** Keeps signed-in users away from the sign-in screen. */
 export function GuestRoute() {
+  const { state } = useLocation();
   const { status } = useAuth();
 
   if (status === 'loading') {
@@ -79,8 +81,20 @@ export function GuestRoute() {
   }
 
   if (status === 'authenticated') {
-    return <Navigate to="/inventory" replace />;
+    return <Navigate to={signInDestination(state)} replace />;
   }
 
   return <Outlet />;
+}
+
+export function signInDestination(state: unknown) {
+  if (
+    state &&
+    typeof state === 'object' &&
+    'from' in state &&
+    typeof state.from === 'string' &&
+    /^\/(?![/\\])/.test(state.from)
+  )
+    return state.from;
+  return '/inventory';
 }

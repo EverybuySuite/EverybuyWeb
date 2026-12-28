@@ -1,7 +1,7 @@
 # progress.md — Everybuy Web Multi-Tenant SaaS Migration Tracker
 **Last Updated:** 2026-12-28
-**Active Phase:** Phase 1 — Open Auth, Verification Fix & Onboarding
-**Next Recommended Task:** W-04
+**Active Phase:** Phase 2 — API Choke Point, Business Switcher & Cache Isolation
+**Next Recommended Task:** W-07
 **Dependency Gate:** Backend S-23 completed and frozen contract verified.
 
 --------------------------------------------------------------------------------
@@ -18,10 +18,10 @@
 
 #### Summary Snapshot
 *   **Total Planned Tasks:** 12
-*   **Completed:** 3
+*   **Completed:** 6
 *   **Working:** 0
 *   **Blocked:** 0
-*   **Not Started:** 9
+*   **Not Started:** 6
 *(Keep these counts accurate whenever you change a task's status.)*
 
 --------------------------------------------------------------------------------
@@ -38,9 +38,9 @@
 #### Phase 1 — Open Auth, Verification Fix & Onboarding
 | ID | Feature / Task | Depends On | Status | Acceptance Criteria | Notes / Blockers |
 | -- | -------------- | ---------- | ------ | ------------------- | ---------------- |
-| W-04 | Add `SignUpPage.tsx` & fix email-verification resend POST flow | W-03 | not started | Add public registration screen under `src/pages/auth/` linked from `SignInPage.tsx`. Verify the email-verification 'resend' / 'check inbox' flow actually triggers the backend verification POST (no fake success message) and handles invalid/expired tokens cleanly. | Tracks previously reported email-verification POST bug. |
-| W-05 | Update `AuthProvider.tsx`, `auth-context.ts`, `RouteGuards.tsx` & `src/lib/api/me.ts` | W-03 | not started | Track global `user` session alongside membership list (`businesses`) and active `businessId` (persisted per tab via `sessionStorage` or URL route + sensible initial default so multi-tab sessions never collide). Keep account-level routes accessible with zero memberships. | — |
-| W-06 | Add 'Create your first business' / Business picker & update `AcceptInvitePage.tsx` | W-04, W-05 | not started | Build onboarding screen for authenticated users with zero memberships (create business or accept pending invitation). Surface the **2-owned-business cap** cleanly. Update `src/pages/auth/AcceptInvitePage.tsx` and `src/lib/invitations.ts` to use the backend's finalized Better Auth `organization` invite contract and drop users straight into the accepted business. | — |
+| W-04 | Add `SignUpPage.tsx` & fix email-verification resend POST flow | W-03 | completed | Add public registration screen under `src/pages/auth/` linked from `SignInPage.tsx`. Verify the email-verification 'resend' / 'check inbox' flow actually triggers the backend verification POST (no fake success message) and handles invalid/expired tokens cleanly. | Signup and both verification POST paths tested with mocked responses. |
+| W-05 | Update `AuthProvider.tsx`, `auth-context.ts`, `RouteGuards.tsx` & `src/lib/api/me.ts` | W-03 | completed | Track global `user` session alongside membership list (`businesses`) and active `businessId` (persisted per tab via `sessionStorage` or URL route + sensible initial default so multi-tab sessions never collide). Keep account-level routes accessible with zero memberships. | Validated per-user sessionStorage choices against /me memberships. |
+| W-06 | Add 'Create your first business' / Business picker & update `AcceptInvitePage.tsx` | W-04, W-05 | completed | Build onboarding screen for authenticated users with zero memberships (create business or accept pending invitation). Surface the **2-owned-business cap** cleanly. Update `src/pages/auth/AcceptInvitePage.tsx` and `src/lib/invitations.ts` to use the backend's finalized Better Auth `organization` invite contract and drop users straight into the accepted business. | Tested business creation, cap and organization acceptance. Email links require frontend routing at the auth origin. |
 
 --------------------------------------------------------------------------------
 

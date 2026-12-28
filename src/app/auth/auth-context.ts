@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { AuthUser, TwoFactorLoginMethod, TwoFactorMethod } from '../../types/auth';
-import type { Me } from '../../types/me';
+import type { Business, Me } from '../../types/me';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -12,20 +12,14 @@ export interface SignInResult {
 export interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
-  /**
-   * Staff profile from GET /api/v1/me. `null` while loading or when the
-   * signed-in user has no active staff record.
-   */
   me: Me | null;
-  /** True only when the backend reports the Owner role. */
+  businesses: Business[];
+  businessId: string | null;
+  activeBusiness: Business | null;
+  selectBusiness: (id: string) => void;
   isOwner: boolean;
-  /**
-   * True once the role lookup has finished (successfully or not). Owner-only
-   * routes wait for this so staff are never briefly treated as owners.
-   */
   roleResolved: boolean;
-  /** Re-reads `/me`, e.g. after changing the display name. */
-  refreshMe: () => Promise<void>;
+  refreshMe: (preferred?: string) => Promise<boolean>;
   /** Re-reads the Better Auth session (e.g. after the profile name changes). */
   refreshSession: () => Promise<void>;
   /** Throws `ApiError` on failure; state is only updated after the backend confirms. */

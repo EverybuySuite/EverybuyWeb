@@ -9,6 +9,24 @@ import type {
 
 const AUTH_BASE = '/api/v1/auth';
 
+function verificationCallback() {
+  if (typeof window === 'undefined') return undefined;
+  return new URL(import.meta.env.BASE_URL + 'signin', window.location.origin).href;
+}
+
+export async function signUp(name: string, email: string, password: string) {
+  const response = await apiFetch<{ user: { id: string } }>(AUTH_BASE + '/sign-up/email', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: name.trim(),
+      email: email.trim(),
+      password,
+      callbackURL: verificationCallback(),
+    }),
+  });
+  if (!response?.user?.id) throw new Error('Account registration was not confirmed.');
+}
+
 function requireTwoFactorSession(value: unknown): TwoFactorVerifyResponse {
   if (
     typeof value !== 'object' ||
@@ -68,7 +86,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
 export async function sendVerificationEmail(email: string): Promise<void> {
   const result = await apiFetch<{ status: boolean }>(`${AUTH_BASE}/send-verification-email`, {
     method: 'POST',
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, callbackURL: verificationCallback() }),
   });
 
   if (result.status !== true) {

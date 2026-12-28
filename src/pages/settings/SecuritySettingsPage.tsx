@@ -1,12 +1,6 @@
 import { useAuth } from '../../app/auth/auth-context';
 import { TwoFactorSettings } from '../../components/settings/TwoFactorSettings';
 import { PasskeySettings } from '../../components/settings/PasskeySettings';
-import { ShieldIcon } from '../../components/ui/Icons';
-
-/**
- * Owner-only security workspace. Access is enforced by `OwnerRoute`; the
- * backend additionally rejects passkey and 2FA management from non-owners.
- */
 export function SecuritySettingsPage() {
   const { user, refreshSession } = useAuth();
   const twoFactorEnabled = user?.twoFactorEnabled === true;
@@ -18,15 +12,7 @@ export function SecuritySettingsPage() {
           Security
         </h1>
         <p className="mt-1 text-sm text-[color:var(--color-muted)]">
-          Owner-only sign-in protection for this account.
-        </p>
-      </div>
-
-      <div className="flex gap-3 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-subtle)] p-4 text-xs text-[color:var(--color-muted)]">
-        <ShieldIcon size={18} className="mt-0.5 shrink-0 text-[color:var(--color-accent-ink)]" />
-        <p>
-          Staff accounts cannot open this page or call these security Only the shop owner can manage
-          these security settings.
+          Manage sign-in protection for your account.
         </p>
       </div>
 
