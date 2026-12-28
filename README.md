@@ -2,12 +2,12 @@
 
 React + TypeScript + Vite frontend for **Everybuy**, a shop inventory and sales
 management system. The frontend talks to the separately maintained NestJS
-backend (`../everybuy`) using Better Auth cookie sessions.
+backend (`../everybuy-backend`) using Better Auth cookie sessions.
 
 ## Requirements
 
-- [Bun](https://bun.sh) 1.4+
-- The Everybuy backend running on `http://localhost:3000` (default)
+- [Bun](https://bun.sh) 1.5.0
+- The Everybuy backend running on `http://localhost:3000` (example)
 
 ## Setup
 
@@ -15,7 +15,7 @@ backend (`../everybuy`) using Better Auth cookie sessions.
 bun install
 ```
 
-Create `.env.local` if the backend is not on `http://localhost:3000`:
+Set `VITE_API_BASE_URL` in your environment or `.env.local`. For local development use
 
 ```text
 VITE_API_BASE_URL=http://localhost:3000
@@ -28,9 +28,10 @@ httpOnly cookies, so no tokens are stored in the browser.
 
 ```bash
 bun run dev     # start the Vite dev server on :5173
-bun run typecheck # check TypeScript without emitting a build
+bun check # check TypeScript without emitting a build
 bun run build    # type-check and build for production
-bun run lint    # oxlint
+bun lint        # lint source files
+bun fmt --check # verify formatting
 bun test        # Bun test runner (unit tests)
 ```
 

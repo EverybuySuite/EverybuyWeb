@@ -20,13 +20,8 @@ import type {
  */
 
 /** Fetch one page of stocktakes, newest first. */
-export async function fetchStockTakes(
-  page = 1,
-  limit = 20,
-): Promise<StockTakePage> {
-  const result = await apiFetch<StockTakePage>(
-    `/api/v1/stock-takes?page=${page}&limit=${limit}`,
-  );
+export async function fetchStockTakes(page = 1, limit = 20): Promise<StockTakePage> {
+  const result = await apiFetch<StockTakePage>(`/api/v1/stock-takes?page=${page}&limit=${limit}`);
 
   return {
     data: Array.isArray(result?.data) ? result.data : [],
@@ -56,9 +51,7 @@ export async function fetchStockTake(id: string): Promise<StockTakeDetail> {
  * Create a stocktake. The backend includes every active product, including
  * products with zero stock, and records the creator from the session.
  */
-export async function createStockTake(input: {
-  name: string;
-}): Promise<CreatedStockTake> {
+export async function createStockTake(input: { name: string }): Promise<CreatedStockTake> {
   return apiFetch<CreatedStockTake>('/api/v1/stock-takes', {
     method: 'POST',
     body: JSON.stringify(input),

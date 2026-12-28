@@ -52,9 +52,7 @@ export function RecordRepaymentModal({
   const amountKobo = amountValid ? toKobo(amount.trim()) : 0n;
   const overBalance = amountValid && amountKobo > balanceKobo;
   const previewKobo =
-    amountValid && !overBalance && amountKobo <= balanceKobo
-      ? balanceKobo - amountKobo
-      : null;
+    amountValid && !overBalance && amountKobo <= balanceKobo ? balanceKobo - amountKobo : null;
 
   function changeSale(nextSaleId: string) {
     setSaleId(nextSaleId);
@@ -87,7 +85,9 @@ export function RecordRepaymentModal({
       return;
     }
     if (toKobo(trimmedAmount) > balanceKobo) {
-      setError(`The repayment cannot exceed the ${formatNaira(selectedSale.balanceDue)} outstanding balance.`);
+      setError(
+        `The repayment cannot exceed the ${formatNaira(selectedSale.balanceDue)} outstanding balance.`,
+      );
       return;
     }
 
@@ -114,8 +114,7 @@ export function RecordRepaymentModal({
         setError('This customer or sale no longer exists. Reload the statement and try again.');
       } else if (apiErr?.status === 409) {
         setError(
-          apiErr.message ||
-            'This sale no longer has an outstanding balance. Reload the statement.',
+          apiErr.message || 'This sale no longer has an outstanding balance. Reload the statement.',
         );
       } else if (apiErr?.status === 400) {
         setError(apiErr.message || 'The repayment was rejected. Check the amount and try again.');
@@ -123,8 +122,7 @@ export function RecordRepaymentModal({
         setError('Too many requests. Wait a moment and try again.');
       } else {
         setError(
-          apiErr?.message ||
-            'Unable to record the repayment. Check your connection and try again.',
+          apiErr?.message || 'Unable to record the repayment. Check your connection and try again.',
         );
       }
     } finally {
@@ -152,9 +150,7 @@ export function RecordRepaymentModal({
             <h2 id="repayment-title" className="text-lg font-bold text-[color:var(--color-ink)]">
               Record repayment
             </h2>
-            <p className="mt-1 text-xs text-[color:var(--color-muted)]">
-              {customerName}
-            </p>
+            <p className="mt-1 text-xs text-[color:var(--color-muted)]">{customerName}</p>
           </div>
           <button
             type="button"
@@ -238,7 +234,8 @@ export function RecordRepaymentModal({
                 className="w-full h-11 px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-ink)] placeholder:text-[color:var(--color-muted)] focus:outline-none focus:border-[color:var(--color-accent)]"
               />
               <p className="text-[11px] text-[color:var(--color-muted)]">
-                Greater than zero, at most 2 decimal places, and no more than the outstanding balance.
+                Greater than zero, at most 2 decimal places, and no more than the outstanding
+                balance.
               </p>
             </div>
 

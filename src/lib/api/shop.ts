@@ -9,7 +9,12 @@ export async function fetchShopSettings(): Promise<ShopSettings | null> {
   try {
     return await apiFetch<ShopSettings>('/api/v1/settings/shop');
   } catch (error) {
-    if (typeof error === 'object' && error && 'status' in error && (error as { status: number }).status === 404) {
+    if (
+      typeof error === 'object' &&
+      error &&
+      'status' in error &&
+      (error as { status: number }).status === 404
+    ) {
       return null;
     }
     throw error;
@@ -25,11 +30,8 @@ export async function updateShopSettings(
   id: string,
   input: UpdateShopSettingsInput,
 ): Promise<ShopSettings> {
-  return apiFetch<ShopSettings>(
-    `/api/v1/settings/shop/${encodeURIComponent(id)}`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    },
-  );
+  return apiFetch<ShopSettings>(`/api/v1/settings/shop/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
 }

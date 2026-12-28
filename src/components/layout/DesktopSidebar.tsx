@@ -94,17 +94,11 @@ export function DesktopSidebar() {
         <div className="font-semibold text-[color:var(--color-quiet)] uppercase tracking-wider text-[10px]">
           Everybuy
         </div>
-        <div
-          className="font-semibold text-[color:var(--color-ink)] truncate"
-          title={displayName}
-        >
+        <div className="font-semibold text-[color:var(--color-ink)] truncate" title={displayName}>
           {displayName}
         </div>
         {user?.name && user.email && (
-          <div
-            className="text-[color:var(--color-muted)] truncate"
-            title={user.email}
-          >
+          <div className="text-[color:var(--color-muted)] truncate" title={user.email}>
             {user.email}
           </div>
         )}

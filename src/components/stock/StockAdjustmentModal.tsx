@@ -55,7 +55,9 @@ export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjus
       return;
     }
     if (!isSub && product.costPerPack === null) {
-      setSubmitError('This product has no recorded acquisition cost. Record its known cost per pack in product setup before increasing stock.');
+      setSubmitError(
+        'This product has no recorded acquisition cost. Record its known cost per pack in product setup before increasing stock.',
+      );
       return;
     }
 
@@ -93,8 +95,7 @@ export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjus
         );
       } else {
         setSubmitError(
-          apiErr?.message ||
-            'Unable to adjust stock. Check your connection and try again.',
+          apiErr?.message || 'Unable to adjust stock. Check your connection and try again.',
         );
       }
     } finally {

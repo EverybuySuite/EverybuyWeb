@@ -3,9 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { fetchCustomerStatement } from '../../lib/api/customers';
 import { ApiError } from '../../lib/api/client';
 import { formatMovementDate, formatNaira, formatShortDate } from '../../lib/utils/format';
-import {
-  toKobo,
-} from '../../lib/utils/money';
+import { toKobo } from '../../lib/utils/money';
 import type { CustomerStatement, StatementSale } from '../../types/customer';
 import { CustomerStatusBadge } from '../../components/customers/CustomerStatusBadge';
 import { RecordRepaymentModal } from '../../components/customers/RecordRepaymentModal';
@@ -56,8 +54,7 @@ export function CustomerDetailPage() {
           setError({ message: err.message, status: err.status });
         } else {
           setError({
-            message:
-              'Unable to connect. Check your connection and try again.',
+            message: 'Unable to connect. Check your connection and try again.',
           });
         }
       } finally {
@@ -65,7 +62,7 @@ export function CustomerDetailPage() {
       }
     }
 
-    load();
+    void load();
     return () => {
       ignore = true;
     };
@@ -112,7 +109,10 @@ export function CustomerDetailPage() {
         <BackToCustomers />
         <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-6">
           <div className="flex items-start gap-3">
-            <AlertCircleIcon className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5" size={22} />
+            <AlertCircleIcon
+              className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5"
+              size={22}
+            />
             <div className="flex-1">
               <h1 className="text-lg font-bold text-[color:var(--color-ink)]">
                 {isNotFound
@@ -198,14 +198,17 @@ export function CustomerDetailPage() {
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
-              <CheckCircleIcon size={20} className="text-[color:var(--color-success-ink)] shrink-0 mt-0.5" />
+              <CheckCircleIcon
+                size={20}
+                className="text-[color:var(--color-success-ink)] shrink-0 mt-0.5"
+              />
               <div>
                 <p className="text-sm font-semibold text-[color:var(--color-success-ink)]">
                   Repayment recorded
                 </p>
                 <p className="text-xs text-[color:var(--color-muted)] mt-1">
-                  {formatNaira(success.amount)} applied to sale #{success.saleId.slice(0, 8)}. The balance
-                  below reflects the latest totals.
+                  {formatNaira(success.amount)} applied to sale #{success.saleId.slice(0, 8)}. The
+                  balance below reflects the latest totals.
                 </p>
               </div>
             </div>
@@ -245,13 +248,17 @@ export function CustomerDetailPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
-              <p className="text-[11px] font-semibold text-[color:var(--color-muted)]">Total sales</p>
+              <p className="text-[11px] font-semibold text-[color:var(--color-muted)]">
+                Total sales
+              </p>
               <p className="text-lg font-bold text-[color:var(--color-ink)] mt-1">
                 {formatNaira(statement.totals.salesTotal)}
               </p>
             </div>
             <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
-              <p className="text-[11px] font-semibold text-[color:var(--color-muted)]">Money received</p>
+              <p className="text-[11px] font-semibold text-[color:var(--color-muted)]">
+                Money received
+              </p>
               <p className="text-lg font-bold text-[color:var(--color-ink)] mt-1">
                 {formatNaira(statement.totals.moneyReceived)}
               </p>
@@ -271,7 +278,9 @@ export function CustomerDetailPage() {
           </div>
 
           <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 space-y-3">
-            <p className="text-xs font-semibold text-[color:var(--color-muted)]">Customer details</p>
+            <p className="text-xs font-semibold text-[color:var(--color-muted)]">
+              Customer details
+            </p>
             <DetailRow label="Phone" value={customer.phone || '—'} />
             <DetailRow label="Address" value={customer.address || '—'} />
             <DetailRow label="Added" value={formatShortDate(customer.createdAt)} />
@@ -298,7 +307,10 @@ export function CustomerDetailPage() {
 
             {outstandingSales.length === 0 ? (
               <div className="p-8 text-center">
-                <CheckCircleIcon size={28} className="mx-auto text-[color:var(--color-success-ink)]" />
+                <CheckCircleIcon
+                  size={28}
+                  className="mx-auto text-[color:var(--color-success-ink)]"
+                />
                 <p className="text-sm font-semibold text-[color:var(--color-ink)] mt-2">
                   No outstanding balance
                 </p>
@@ -312,18 +324,33 @@ export function CustomerDetailPage() {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-[color:var(--color-subtle)] border-b border-[color:var(--color-border)]">
-                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Sale</th>
-                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Date</th>
-                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Total</th>
-                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Paid</th>
-                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Owed</th>
-                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">Action</th>
+                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                          Sale
+                        </th>
+                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                          Date
+                        </th>
+                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                          Total
+                        </th>
+                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                          Paid
+                        </th>
+                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                          Owed
+                        </th>
+                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
+                          Action
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[color:var(--color-border)]">
                       {outstandingSales.map((sale) => (
                         <tr key={sale.id}>
-                          <td className="py-3 px-4 text-sm font-semibold text-[color:var(--color-ink)]" title={sale.id}>
+                          <td
+                            className="py-3 px-4 text-sm font-semibold text-[color:var(--color-ink)]"
+                            title={sale.id}
+                          >
                             <Link
                               to={`/sales/${sale.id}`}
                               className="hover:text-[color:var(--color-accent)] hover:underline underline-offset-2"
@@ -387,10 +414,18 @@ export function CustomerDetailPage() {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-[color:var(--color-subtle)] border-b border-[color:var(--color-border)]">
-                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Date</th>
-                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Sale</th>
-                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Method</th>
-                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">Amount</th>
+                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                          Date
+                        </th>
+                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                          Sale
+                        </th>
+                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                          Method
+                        </th>
+                        <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
+                          Amount
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[color:var(--color-border)]">
@@ -399,7 +434,10 @@ export function CustomerDetailPage() {
                           <td className="py-3 px-4 text-sm text-[color:var(--color-muted)]">
                             {formatMovementDate(payment.paidAt)}
                           </td>
-                          <td className="py-3 px-4 text-sm font-semibold text-[color:var(--color-ink)]" title={payment.saleId}>
+                          <td
+                            className="py-3 px-4 text-sm font-semibold text-[color:var(--color-ink)]"
+                            title={payment.saleId}
+                          >
                             <Link
                               to={`/sales/${payment.saleId}`}
                               className="hover:text-[color:var(--color-accent)] hover:underline underline-offset-2"
@@ -475,7 +513,9 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-3 text-xs">
       <span className="text-[color:var(--color-muted)]">{label}</span>
-      <span className="font-semibold text-[color:var(--color-ink)] text-right break-words">{value}</span>
+      <span className="font-semibold text-[color:var(--color-ink)] text-right break-words">
+        {value}
+      </span>
     </div>
   );
 }
@@ -485,8 +525,12 @@ function SaleCard({ sale, onRepay }: { sale: StatementSale; onRepay: () => void 
     <div className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-[color:var(--color-ink)]">#{sale.id.slice(0, 8)}</p>
-          <p className="text-xs text-[color:var(--color-muted)] mt-0.5">{formatShortDate(sale.soldAt)}</p>
+          <p className="text-sm font-semibold text-[color:var(--color-ink)]">
+            #{sale.id.slice(0, 8)}
+          </p>
+          <p className="text-xs text-[color:var(--color-muted)] mt-0.5">
+            {formatShortDate(sale.soldAt)}
+          </p>
         </div>
         <p className="text-sm font-bold text-[color:var(--color-danger-ink)]">
           {formatNaira(sale.balanceDue)} owed

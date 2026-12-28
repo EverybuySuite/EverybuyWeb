@@ -1,11 +1,13 @@
-@import "tailwindcss";
-@import "./tokens.css";
+@import 'tailwindcss';
+@import './tokens.css';
 
 :root {
   font-family: var(--font-family);
 }
 
-html, body, #root {
+html,
+body,
+#root {
   height: 100%;
 }
 
@@ -206,16 +208,16 @@ body:has(input:focus, textarea:focus, select:focus) .bottom-nav {
 @layer base {
   a[href],
   button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]),
-  [role="link"]:not([aria-disabled="true"]),
-  [role="tab"]:not([aria-disabled="true"]),
+  [role='button']:not([aria-disabled='true']),
+  [role='link']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
   summary,
   label[for],
   select:not(:disabled),
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled),
-  input[type="file"]:not(:disabled),
-  input[type="color"]:not(:disabled) {
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  input[type='file']:not(:disabled),
+  input[type='color']:not(:disabled) {
     cursor: pointer;
   }
 
@@ -223,12 +225,12 @@ body:has(input:focus, textarea:focus, select:focus) .bottom-nav {
   input:disabled,
   select:disabled,
   textarea:disabled,
-  [aria-disabled="true"],
-  [aria-disabled="true"] * {
+  [aria-disabled='true'],
+  [aria-disabled='true'] * {
     cursor: not-allowed;
   }
 
-  [aria-busy="true"] {
+  [aria-busy='true'] {
     cursor: progress;
   }
 }

@@ -53,12 +53,9 @@ export function parseTotpSetupUri(uri: string): TotpSetupDetails | null {
     secret,
     issuer: queryIssuer || labelIssuer || null,
     account: account || null,
-    digits: Number.isInteger(digitsValue) && digitsValue >= 6 && digitsValue <= 8
-      ? digitsValue
-      : 6,
-    period: Number.isInteger(periodValue) && periodValue > 0 && periodValue <= 120
-      ? periodValue
-      : 30,
+    digits: Number.isInteger(digitsValue) && digitsValue >= 6 && digitsValue <= 8 ? digitsValue : 6,
+    period:
+      Number.isInteger(periodValue) && periodValue > 0 && periodValue <= 120 ? periodValue : 30,
   };
 }
 

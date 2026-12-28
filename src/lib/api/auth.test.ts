@@ -39,10 +39,11 @@ describe('sendVerificationEmail', () => {
   });
 
   test('does not treat an unconfirmed response as success', async () => {
-    globalThis.fetch = (async () => new Response(JSON.stringify({ status: false }), {
-      status: 200,
-      headers: { 'content-type': 'application/json' },
-    })) as unknown as typeof fetch;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ status: false }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch;
 
     await expect(sendVerificationEmail('staff@example.com')).rejects.toThrow(
       'The verification email request was not confirmed.',
@@ -50,10 +51,11 @@ describe('sendVerificationEmail', () => {
   });
 
   test('propagates Better Auth send failures', async () => {
-    globalThis.fetch = (async () => new Response(JSON.stringify({ message: 'Mail unavailable' }), {
-      status: 500,
-      headers: { 'content-type': 'application/json' },
-    })) as unknown as typeof fetch;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ message: 'Mail unavailable' }), {
+        status: 500,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch;
 
     await expect(sendVerificationEmail('staff@example.com')).rejects.toBeInstanceOf(ApiError);
   });
@@ -61,23 +63,27 @@ describe('sendVerificationEmail', () => {
 
 describe('Better Auth two-factor API calls', () => {
   test('identifies a pending login challenge separately from an authenticated response', () => {
-    expect(isTwoFactorChallenge({
-      twoFactorRedirect: true,
-      twoFactorMethods: ['totp', 'otp'],
-    })).toBe(true);
-    expect(isTwoFactorChallenge({
-      token: 'opaque',
-      user: {
-        id: 'u1',
-        name: 'Staff',
-        email: 'staff@example.com',
-        emailVerified: true,
-        image: null,
-        twoFactorEnabled: true,
-        createdAt: '2026-01-01T00:00:00.000Z',
-        updatedAt: '2026-01-01T00:00:00.000Z',
-      },
-    })).toBe(false);
+    expect(
+      isTwoFactorChallenge({
+        twoFactorRedirect: true,
+        twoFactorMethods: ['totp', 'otp'],
+      }),
+    ).toBe(true);
+    expect(
+      isTwoFactorChallenge({
+        token: 'opaque',
+        user: {
+          id: 'u1',
+          name: 'Staff',
+          email: 'staff@example.com',
+          emailVerified: true,
+          image: null,
+          twoFactorEnabled: true,
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      }),
+    ).toBe(false);
   });
 
   test('requests an email OTP and requires a confirmed response', async () => {
@@ -99,10 +105,11 @@ describe('Better Auth two-factor API calls', () => {
   });
 
   test('does not claim email OTP request success when the API returns false', async () => {
-    globalThis.fetch = (async () => new Response(JSON.stringify({ status: false }), {
-      status: 200,
-      headers: { 'content-type': 'application/json' },
-    })) as unknown as typeof fetch;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ status: false }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch;
 
     await expect(sendTwoFactorOtp()).rejects.toThrow('The email code request was not confirmed.');
   });
@@ -133,7 +140,8 @@ describe('Better Auth two-factor API calls', () => {
   });
 
   test('verifies TOTP, email OTP and recovery codes at their Better Auth routes', async () => {
-    const requests: { url: string; body: unknown; credentials: RequestCredentials | undefined }[] = [];
+    const requests: { url: string; body: unknown; credentials: RequestCredentials | undefined }[] =
+      [];
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       requests.push({
         url: String(input),
@@ -159,10 +167,11 @@ describe('Better Auth two-factor API calls', () => {
   });
 
   test('does not treat a malformed verification response as an authenticated session', async () => {
-    globalThis.fetch = (async () => new Response(JSON.stringify({ status: true }), {
-      status: 200,
-      headers: { 'content-type': 'application/json' },
-    })) as unknown as typeof fetch;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ status: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch;
 
     await expect(verifyTwoFactorTotp('123456')).rejects.toThrow(
       'The authentication server did not confirm the two-factor sign-in.',

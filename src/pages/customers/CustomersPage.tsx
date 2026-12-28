@@ -51,8 +51,7 @@ export function CustomersPage() {
           setError({ message: err.message, status: err.status });
         } else {
           setError({
-            message:
-              'Unable to connect. Check your connection and try again.',
+            message: 'Unable to connect. Check your connection and try again.',
           });
         }
       } finally {
@@ -60,7 +59,7 @@ export function CustomersPage() {
       }
     }
 
-    load();
+    void load();
     return () => {
       ignore = true;
     };
@@ -85,10 +84,7 @@ export function CustomersPage() {
       if (statusFilter === 'ACTIVE' && !customer.active) return false;
       if (statusFilter === 'INACTIVE' && customer.active) return false;
       if (!query) return true;
-      return matchesSearch(
-        [customer.name, customer.phone ?? ''].join(' '),
-        query,
-      );
+      return matchesSearch([customer.name, customer.phone ?? ''].join(' '), query);
     });
   }, [sortedCustomers, search, statusFilter]);
 
@@ -168,7 +164,10 @@ export function CustomersPage() {
       {error && (
         <div className="p-4 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
           <div className="flex items-start gap-3">
-            <AlertCircleIcon className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5" size={20} />
+            <AlertCircleIcon
+              className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5"
+              size={20}
+            />
             <div className="flex-1 min-w-0">
               <h2 className="text-sm font-semibold text-[color:var(--color-ink)]">
                 {error.status === 401 || error.status === 403
@@ -194,7 +193,10 @@ export function CustomersPage() {
       )}
 
       <div className="space-y-1.5">
-        <label htmlFor="customer-search" className="block text-xs font-semibold text-[color:var(--color-ink)]">
+        <label
+          htmlFor="customer-search"
+          className="block text-xs font-semibold text-[color:var(--color-ink)]"
+        >
           Search
         </label>
         <div className="relative max-w-xl">
@@ -272,17 +274,32 @@ export function CustomersPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[color:var(--color-subtle)] border-b border-[color:var(--color-border)]">
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Customer</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Phone</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">Balance</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Last sale</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Status</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">Statement</th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Customer
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Phone
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
+                    Balance
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Last sale
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Status
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
+                    Statement
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--color-border)]">
                 {filteredCustomers.map((customer) => (
-                  <tr key={customer.id} className="hover:bg-[color:var(--color-subtle)]/50 transition-colors group">
+                  <tr
+                    key={customer.id}
+                    className="hover:bg-[color:var(--color-subtle)]/50 transition-colors group"
+                  >
                     <td className="py-4 px-4">
                       <Link
                         to={`/customers/${customer.id}`}
@@ -359,12 +376,11 @@ export function CustomersPage() {
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[color:var(--color-muted)]">
             <p className="font-medium">
-              {filteredCustomers.length} {filteredCustomers.length === 1 ? 'customer' : 'customers'} shown
+              {filteredCustomers.length} {filteredCustomers.length === 1 ? 'customer' : 'customers'}{' '}
+              shown
               {activeCount !== customers.length ? ` · ${activeCount} active` : ''}
             </p>
-            <p>
-              Total outstanding: {formatNaira(String(totalOutstanding))}
-            </p>
+            <p>Total outstanding: {formatNaira(String(totalOutstanding))}</p>
           </div>
         </>
       )}

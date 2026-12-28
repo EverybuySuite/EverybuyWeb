@@ -73,9 +73,7 @@ export interface TwoFactorChallenge {
 
 export type SignInResponse = SignInSuccess | TwoFactorChallenge;
 
-export function isTwoFactorChallenge(
-  response: SignInResponse,
-): response is TwoFactorChallenge {
+export function isTwoFactorChallenge(response: SignInResponse): response is TwoFactorChallenge {
   return (
     typeof response === 'object' &&
     response !== null &&

@@ -34,10 +34,7 @@ export async function fetchSales(filters: SalesFilters = {}): Promise<SalesPage>
  * Fetch totals for a date range from GET /api/v1/sales/summary (StaffGuard).
  * Both dates are optional; omit them for all-time totals.
  */
-export async function fetchSalesSummary(
-  from?: string,
-  to?: string,
-): Promise<SalesSummary> {
+export async function fetchSalesSummary(from?: string, to?: string): Promise<SalesSummary> {
   const query = new URLSearchParams();
   if (from) query.set('from', from);
   if (to) query.set('to', to);
@@ -63,7 +60,8 @@ export async function repairSaleCostSnapshots(
   items: Array<{ saleItemId: string; costPerPack: string }>,
 ): Promise<RepairSaleCostsResult> {
   return apiFetch<RepairSaleCostsResult>(`/api/v1/sales/${encodeURIComponent(id)}/cost-snapshots`, {
-    method: 'PATCH', body: JSON.stringify({ items }),
+    method: 'PATCH',
+    body: JSON.stringify({ items }),
   });
 }
 
@@ -76,9 +74,7 @@ export async function repairSaleCostSnapshots(
  *
  * Prices are not sent — the backend prices each line from the product row.
  */
-export async function createSale(
-  input: CreateSaleInput,
-): Promise<CreateSaleResult> {
+export async function createSale(input: CreateSaleInput): Promise<CreateSaleResult> {
   return await apiFetch<CreateSaleResult>('/api/v1/sales', {
     method: 'POST',
     body: JSON.stringify(input),

@@ -12,14 +12,7 @@ import { AlertCircleIcon } from '../../components/ui/Icons';
 import { SheetSelect } from '../../components/ui/SheetSelect';
 import type { Category, Brand, PackName } from '../../types/product';
 
-const PACK_NAMES: PackName[] = [
-  'Small Pack',
-  'Twin Pack',
-  'Jumbo Pack',
-  'Wipes',
-  'Pad',
-  'Tissue',
-];
+const PACK_NAMES: PackName[] = ['Small Pack', 'Twin Pack', 'Jumbo Pack', 'Wipes', 'Pad', 'Tissue'];
 
 export function ProductSetupPage() {
   const { id } = useParams<{ id: string }>();
@@ -71,10 +64,7 @@ export function ProductSetupPage() {
 
     async function init() {
       try {
-        const [catsRes, brandsRes] = await Promise.all([
-          fetchCategories(),
-          fetchBrands(),
-        ]);
+        const [catsRes, brandsRes] = await Promise.all([fetchCategories(), fetchBrands()]);
 
         if (ignore) return;
         // Inactive catalog records remain visible on management screens only.
@@ -128,7 +118,7 @@ export function ProductSetupPage() {
       }
     }
 
-    init();
+    void init();
 
     return () => {
       ignore = true;
@@ -167,11 +157,23 @@ export function ProductSetupPage() {
     }
     const minPack = Number(minRetailPrice);
     const minBag = Number(minBagPrice);
-    if (!Number.isFinite(minPack) || minPack <= 0 || minPack > retailNum) errors.minRetailPrice = 'Minimum must be greater than zero and no higher than and the default pack price';
-    if (!Number.isFinite(minBag) || minBag <= 0 || minBag > bagPriceNum) errors.minBagPrice = 'Minimum must be greater than zero and no higher than and the default bag price';
+    if (!Number.isFinite(minPack) || minPack <= 0 || minPack > retailNum)
+      errors.minRetailPrice =
+        'Minimum must be greater than zero and no higher than and the default pack price';
+    if (!Number.isFinite(minBag) || minBag <= 0 || minBag > bagPriceNum)
+      errors.minBagPrice =
+        'Minimum must be greater than zero and no higher than and the default bag price';
     if (halfBagPrice.trim() || minHalfBagPrice.trim()) {
-      const half = Number(halfBagPrice), minHalf = Number(minHalfBagPrice);
-      if (!halfBagPrice.trim() || !minHalfBagPrice.trim() || half <= 0 || minHalf <= 0 || minHalf > half) errors.minHalfBagPrice = 'Enter valid half-bag default and minimum prices';
+      const half = Number(halfBagPrice),
+        minHalf = Number(minHalfBagPrice);
+      if (
+        !halfBagPrice.trim() ||
+        !minHalfBagPrice.trim() ||
+        half <= 0 ||
+        minHalf <= 0 ||
+        minHalf > half
+      )
+        errors.minHalfBagPrice = 'Enter valid half-bag default and minimum prices';
       if (bagNum % 2 !== 0) errors.halfBagPrice = 'Half Bag requires an even packs-per-bag value';
     }
     const costTrimmed = costPerPack.trim();
@@ -206,18 +208,17 @@ export function ProductSetupPage() {
         halfBagPrice: halfBagPrice.trim() || null,
         minHalfBagPrice: minHalfBagPrice.trim() || null,
         active,
-        ...(costPerPack.trim() &&
-        (!isEdit || costPerPack.trim() !== (initialCostPerPack ?? ''))
+        ...(costPerPack.trim() && (!isEdit || costPerPack.trim() !== (initialCostPerPack ?? ''))
           ? { costPerPack: costPerPack.trim() }
           : {}),
       };
 
       if (isEdit && id) {
         await updateProduct(id, payload);
-        navigate(`/inventory/${id}`);
+        void navigate(`/inventory/${id}`);
       } else {
         const created = await createProduct(payload);
-        navigate(created?.id ? `/inventory/${created.id}` : '/inventory');
+        void navigate(created?.id ? `/inventory/${created.id}` : '/inventory');
       }
     } catch (err: unknown) {
       if (err instanceof ApiError) {
@@ -262,29 +263,34 @@ export function ProductSetupPage() {
       {formError && (
         <div className="p-4 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
           <div className="flex items-start gap-3">
-            <AlertCircleIcon className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5" size={20} />
+            <AlertCircleIcon
+              className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5"
+              size={20}
+            />
             <div className="flex-1">
               <h2 className="text-sm font-semibold text-[color:var(--color-danger-ink)]">
                 Unable to save
               </h2>
-              <p className="text-sm text-[color:var(--color-muted)] mt-0.5">
-                {formError}
-              </p>
+              <p className="text-sm text-[color:var(--color-muted)] mt-0.5">{formError}</p>
             </div>
           </div>
         </div>
       )}
 
       {/* Form Card */}
-      <form onSubmit={handleSubmit} className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-6 md:p-8 space-y-6">
-        <h2 className="text-lg font-bold text-[color:var(--color-ink)]">
-          Product details
-        </h2>
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-6 md:p-8 space-y-6"
+      >
+        <h2 className="text-lg font-bold text-[color:var(--color-ink)]">Product details</h2>
 
         {/* Row 1: Product Name & Pack Name */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor={nameId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+            <label
+              htmlFor={nameId}
+              className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+            >
               Product name *
             </label>
             <input
@@ -294,16 +300,23 @@ export function ProductSetupPage() {
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Molfix baby diapers"
               className={`w-full h-[46px] px-3 rounded-[8px] border bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors ${
-                validationErrors.name ? 'border-[color:var(--color-danger-ink)]' : 'border-[color:var(--color-border)]'
+                validationErrors.name
+                  ? 'border-[color:var(--color-danger-ink)]'
+                  : 'border-[color:var(--color-border)]'
               }`}
             />
             {validationErrors.name && (
-              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">{validationErrors.name}</p>
+              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">
+                {validationErrors.name}
+              </p>
             )}
           </div>
 
           <div>
-            <label htmlFor={packNameSelectId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+            <label
+              htmlFor={packNameSelectId}
+              className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+            >
               Pack type *
             </label>
             <SheetSelect
@@ -319,7 +332,10 @@ export function ProductSetupPage() {
         {/* Row 2: Brand & Category */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor={brandSelectId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+            <label
+              htmlFor={brandSelectId}
+              className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+            >
               Brand *
             </label>
             <SheetSelect
@@ -334,12 +350,17 @@ export function ProductSetupPage() {
               ]}
             />
             {validationErrors.brandId && (
-              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">{validationErrors.brandId}</p>
+              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">
+                {validationErrors.brandId}
+              </p>
             )}
           </div>
 
           <div>
-            <label htmlFor={categorySelectId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+            <label
+              htmlFor={categorySelectId}
+              className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+            >
               Category *
             </label>
             <SheetSelect
@@ -354,7 +375,9 @@ export function ProductSetupPage() {
               ]}
             />
             {validationErrors.categoryId && (
-              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">{validationErrors.categoryId}</p>
+              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">
+                {validationErrors.categoryId}
+              </p>
             )}
           </div>
         </div>
@@ -362,7 +385,10 @@ export function ProductSetupPage() {
         {/* Row 3: Size/Variant & Pieces per pack */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label htmlFor={sizeId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+            <label
+              htmlFor={sizeId}
+              className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+            >
               Size / variant
             </label>
             <input
@@ -376,7 +402,10 @@ export function ProductSetupPage() {
           </div>
 
           <div>
-            <label htmlFor={piecesId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+            <label
+              htmlFor={piecesId}
+              className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+            >
               Pieces per pack
             </label>
             <input
@@ -387,11 +416,15 @@ export function ProductSetupPage() {
               onChange={(e) => setPiecesPerPack(e.target.value)}
               placeholder="e.g. 48"
               className={`w-full h-[46px] px-3 rounded-[8px] border bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors ${
-                validationErrors.piecesPerPack ? 'border-[color:var(--color-danger-ink)]' : 'border-[color:var(--color-border)]'
+                validationErrors.piecesPerPack
+                  ? 'border-[color:var(--color-danger-ink)]'
+                  : 'border-[color:var(--color-border)]'
               }`}
             />
             {validationErrors.piecesPerPack && (
-              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">{validationErrors.piecesPerPack}</p>
+              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">
+                {validationErrors.piecesPerPack}
+              </p>
             )}
           </div>
 
@@ -409,13 +442,14 @@ export function ProductSetupPage() {
         </div>
 
         <div className="border-t border-[color:var(--color-border)] pt-4">
-          <h2 className="text-lg font-bold text-[color:var(--color-ink)] mb-4">
-            Bags & prices
-          </h2>
+          <h2 className="text-lg font-bold text-[color:var(--color-ink)] mb-4">Bags & prices</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label htmlFor={packsPerBagId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+              <label
+                htmlFor={packsPerBagId}
+                className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+              >
                 Packs per bag *
               </label>
               <input
@@ -426,16 +460,23 @@ export function ProductSetupPage() {
                 onChange={(e) => setPacksPerBag(e.target.value)}
                 placeholder="e.g. 6"
                 className={`w-full h-[46px] px-3 rounded-[8px] border bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors ${
-                  validationErrors.packsPerBag ? 'border-[color:var(--color-danger-ink)]' : 'border-[color:var(--color-border)]'
+                  validationErrors.packsPerBag
+                    ? 'border-[color:var(--color-danger-ink)]'
+                    : 'border-[color:var(--color-border)]'
                 }`}
               />
               {validationErrors.packsPerBag && (
-                <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">{validationErrors.packsPerBag}</p>
+                <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">
+                  {validationErrors.packsPerBag}
+                </p>
               )}
             </div>
 
             <div>
-              <label htmlFor={retailPriceId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+              <label
+                htmlFor={retailPriceId}
+                className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+              >
                 Pack price (₦) *
               </label>
               <input
@@ -447,16 +488,23 @@ export function ProductSetupPage() {
                 onChange={(e) => setRetailPrice(e.target.value)}
                 placeholder="e.g. 4500"
                 className={`w-full h-[46px] px-3 rounded-[8px] border bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors ${
-                  validationErrors.retailPrice ? 'border-[color:var(--color-danger-ink)]' : 'border-[color:var(--color-border)]'
+                  validationErrors.retailPrice
+                    ? 'border-[color:var(--color-danger-ink)]'
+                    : 'border-[color:var(--color-border)]'
                 }`}
               />
               {validationErrors.retailPrice && (
-                <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">{validationErrors.retailPrice}</p>
+                <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">
+                  {validationErrors.retailPrice}
+                </p>
               )}
             </div>
 
             <div>
-              <label htmlFor={bagPriceId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+              <label
+                htmlFor={bagPriceId}
+                className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+              >
                 Bag price (₦) *
               </label>
               <input
@@ -468,24 +516,78 @@ export function ProductSetupPage() {
                 onChange={(e) => setBagPrice(e.target.value)}
                 placeholder="e.g. 26000"
                 className={`w-full h-[46px] px-3 rounded-[8px] border bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors ${
-                  validationErrors.bagPrice ? 'border-[color:var(--color-danger-ink)]' : 'border-[color:var(--color-border)]'
+                  validationErrors.bagPrice
+                    ? 'border-[color:var(--color-danger-ink)]'
+                    : 'border-[color:var(--color-border)]'
                 }`}
               />
               {validationErrors.bagPrice && (
-                <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">{validationErrors.bagPrice}</p>
+                <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">
+                  {validationErrors.bagPrice}
+                </p>
               )}
             </div>
           </div>
 
           <div className="mt-4 max-w-md">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="block text-xs font-semibold text-[color:var(--color-ink)]">Minimum pack price (₦)<input inputMode="decimal" value={minRetailPrice} onChange={(e) => setMinRetailPrice(e.target.value)} className="mt-1.5 h-10 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-canvas)] px-3" />{validationErrors.minRetailPrice && <span className="block mt-1 text-[color:var(--color-danger-ink)]">{validationErrors.minRetailPrice}</span>}</label>
-              <label className="block text-xs font-semibold text-[color:var(--color-ink)]">Minimum full-bag price (₦)<input inputMode="decimal" value={minBagPrice} onChange={(e) => setMinBagPrice(e.target.value)} className="mt-1.5 h-10 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-canvas)] px-3" />{validationErrors.minBagPrice && <span className="block mt-1 text-[color:var(--color-danger-ink)]">{validationErrors.minBagPrice}</span>}</label>
-              <label className="block text-xs font-semibold text-[color:var(--color-ink)]">Half-bag default price (₦) · optional<input inputMode="decimal" value={halfBagPrice} onChange={(e) => setHalfBagPrice(e.target.value)} className="mt-1.5 h-10 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-canvas)] px-3" /></label>
-              <label className="block text-xs font-semibold text-[color:var(--color-ink)]">Half-bag minimum price (₦)<input inputMode="decimal" value={minHalfBagPrice} onChange={(e) => setMinHalfBagPrice(e.target.value)} className="mt-1.5 h-10 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-canvas)] px-3" />{validationErrors.minHalfBagPrice && <span className="block mt-1 text-[color:var(--color-danger-ink)]">{validationErrors.minHalfBagPrice}</span>}</label>
+              <label className="block text-xs font-semibold text-[color:var(--color-ink)]">
+                Minimum pack price (₦)
+                <input
+                  inputMode="decimal"
+                  value={minRetailPrice}
+                  onChange={(e) => setMinRetailPrice(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-canvas)] px-3"
+                />
+                {validationErrors.minRetailPrice && (
+                  <span className="block mt-1 text-[color:var(--color-danger-ink)]">
+                    {validationErrors.minRetailPrice}
+                  </span>
+                )}
+              </label>
+              <label className="block text-xs font-semibold text-[color:var(--color-ink)]">
+                Minimum full-bag price (₦)
+                <input
+                  inputMode="decimal"
+                  value={minBagPrice}
+                  onChange={(e) => setMinBagPrice(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-canvas)] px-3"
+                />
+                {validationErrors.minBagPrice && (
+                  <span className="block mt-1 text-[color:var(--color-danger-ink)]">
+                    {validationErrors.minBagPrice}
+                  </span>
+                )}
+              </label>
+              <label className="block text-xs font-semibold text-[color:var(--color-ink)]">
+                Half-bag default price (₦) · optional
+                <input
+                  inputMode="decimal"
+                  value={halfBagPrice}
+                  onChange={(e) => setHalfBagPrice(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-canvas)] px-3"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[color:var(--color-ink)]">
+                Half-bag minimum price (₦)
+                <input
+                  inputMode="decimal"
+                  value={minHalfBagPrice}
+                  onChange={(e) => setMinHalfBagPrice(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-canvas)] px-3"
+                />
+                {validationErrors.minHalfBagPrice && (
+                  <span className="block mt-1 text-[color:var(--color-danger-ink)]">
+                    {validationErrors.minHalfBagPrice}
+                  </span>
+                )}
+              </label>
             </div>
 
-            <label htmlFor={costPerPackId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+            <label
+              htmlFor={costPerPackId}
+              className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+            >
               Acquisition cost per pack (₦) · optional
             </label>
             <input
@@ -497,19 +599,31 @@ export function ProductSetupPage() {
               placeholder="What you paid for one pack"
               aria-describedby={`${costPerPackId}-help`}
               className={`w-full h-[46px] px-3 rounded-[8px] border bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors ${
-                validationErrors.costPerPack ? 'border-[color:var(--color-danger-ink)]' : 'border-[color:var(--color-border)]'
+                validationErrors.costPerPack
+                  ? 'border-[color:var(--color-danger-ink)]'
+                  : 'border-[color:var(--color-border)]'
               }`}
             />
-            <p id={`${costPerPackId}-help`} className="text-xs text-[color:var(--color-muted)] mt-1">
-              This is your acquisition cost, separate from pack and bag selling prices. Set it for existing stock only when you know its value; leaving it blank does not change an existing cost.
+            <p
+              id={`${costPerPackId}-help`}
+              className="text-xs text-[color:var(--color-muted)] mt-1"
+            >
+              This is your acquisition cost, separate from pack and bag selling prices. Set it for
+              existing stock only when you know its value; leaving it blank does not change an
+              existing cost.
             </p>
             {validationErrors.costPerPack && (
-              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">{validationErrors.costPerPack}</p>
+              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">
+                {validationErrors.costPerPack}
+              </p>
             )}
           </div>
 
           <div className="mt-4">
-            <label htmlFor={activeSelectId} className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+            <label
+              htmlFor={activeSelectId}
+              className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+            >
               Product status
             </label>
             <SheetSelect

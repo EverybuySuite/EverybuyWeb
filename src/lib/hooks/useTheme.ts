@@ -18,8 +18,7 @@ function readPreference(): ThemePreference {
 }
 
 function readSystemTheme(): Theme {
-  return typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
     ? 'dark'
     : 'light';
 }
@@ -27,9 +26,8 @@ function readSystemTheme(): Theme {
 let currentPreference = readPreference();
 let currentTheme = resolveTheme(currentPreference, readSystemTheme());
 const listeners = new Set<() => void>();
-const mediaQuery = typeof window === 'undefined'
-  ? null
-  : window.matchMedia('(prefers-color-scheme: dark)');
+const mediaQuery =
+  typeof window === 'undefined' ? null : window.matchMedia('(prefers-color-scheme: dark)');
 
 function applyTheme(theme: Theme) {
   if (typeof document === 'undefined') return;
@@ -96,11 +94,7 @@ export interface ThemeControls {
 }
 
 export function useTheme(): ThemeControls {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    () => 'device:light',
-  );
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => 'device:light');
   const [preference, theme] = snapshot.split(':') as [ThemePreference, Theme];
   const setPreference = useCallback((next: ThemePreference) => {
     updateTheme(next, true);

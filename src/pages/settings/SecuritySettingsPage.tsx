@@ -23,20 +23,14 @@ export function SecuritySettingsPage() {
       </div>
 
       <div className="flex gap-3 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-subtle)] p-4 text-xs text-[color:var(--color-muted)]">
-        <ShieldIcon
-          size={18}
-          className="mt-0.5 shrink-0 text-[color:var(--color-accent-ink)]"
-        />
+        <ShieldIcon size={18} className="mt-0.5 shrink-0 text-[color:var(--color-accent-ink)]" />
         <p>
-          Staff accounts cannot open this page or call these security
-          Only the shop owner can manage these security settings.
+          Staff accounts cannot open this page or call these security Only the shop owner can manage
+          these security settings.
         </p>
       </div>
 
-      <TwoFactorSettings
-        enabled={twoFactorEnabled}
-        refreshSession={refreshSession}
-      />
+      <TwoFactorSettings enabled={twoFactorEnabled} refreshSession={refreshSession} />
 
       <PasskeySettings twoFactorEnabled={twoFactorEnabled} />
     </div>

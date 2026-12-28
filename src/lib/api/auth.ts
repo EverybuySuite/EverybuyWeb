@@ -52,10 +52,7 @@ export async function fetchSession(): Promise<AuthSession | null> {
  * The response is either a session payload or a two-factor challenge.
  * Cookies are set by the backend on success.
  */
-export async function signInWithEmail(
-  email: string,
-  password: string,
-): Promise<SignInResponse> {
+export async function signInWithEmail(email: string, password: string): Promise<SignInResponse> {
   return await apiFetch<SignInResponse>(`${AUTH_BASE}/sign-in/email`, {
     method: 'POST',
     body: JSON.stringify({ email, password }),
@@ -69,13 +66,10 @@ export async function signInWithEmail(
  * after the configured mail callback succeeds.
  */
 export async function sendVerificationEmail(email: string): Promise<void> {
-  const result = await apiFetch<{ status: boolean }>(
-    `${AUTH_BASE}/send-verification-email`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ email }),
-    },
-  );
+  const result = await apiFetch<{ status: boolean }>(`${AUTH_BASE}/send-verification-email`, {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
 
   if (result.status !== true) {
     throw new Error('The verification email request was not confirmed.');
@@ -108,44 +102,29 @@ export async function sendTwoFactorOtp(): Promise<void> {
 }
 
 /** Verify an emailed two-factor code (`POST /api/v1/auth/two-factor/verify-otp`). */
-export async function verifyTwoFactorOtp(
-  code: string,
-): Promise<TwoFactorVerifyResponse> {
-  const result = await apiFetch<unknown>(
-    `${AUTH_BASE}/two-factor/verify-otp`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ code }),
-    },
-  );
+export async function verifyTwoFactorOtp(code: string): Promise<TwoFactorVerifyResponse> {
+  const result = await apiFetch<unknown>(`${AUTH_BASE}/two-factor/verify-otp`, {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
   return requireTwoFactorSession(result);
 }
 
 /** Verify an authenticator-app code (`POST /api/v1/auth/two-factor/verify-totp`). */
-export async function verifyTwoFactorTotp(
-  code: string,
-): Promise<TwoFactorVerifyResponse> {
-  const result = await apiFetch<unknown>(
-    `${AUTH_BASE}/two-factor/verify-totp`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ code }),
-    },
-  );
+export async function verifyTwoFactorTotp(code: string): Promise<TwoFactorVerifyResponse> {
+  const result = await apiFetch<unknown>(`${AUTH_BASE}/two-factor/verify-totp`, {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
   return requireTwoFactorSession(result);
 }
 
 /** Begin authenticator-app enrollment. Better Auth keeps it pending until a valid TOTP is verified. */
-export async function enableTwoFactorTotp(
-  password: string,
-): Promise<TOTPEnrollmentResponse> {
-  const result = await apiFetch<TOTPEnrollmentResponse>(
-    `${AUTH_BASE}/two-factor/enable`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ password, method: 'totp', issuer: 'Everybuy' }),
-    },
-  );
+export async function enableTwoFactorTotp(password: string): Promise<TOTPEnrollmentResponse> {
+  const result = await apiFetch<TOTPEnrollmentResponse>(`${AUTH_BASE}/two-factor/enable`, {
+    method: 'POST',
+    body: JSON.stringify({ password, method: 'totp', issuer: 'Everybuy' }),
+  });
   if (
     result.method !== 'totp' ||
     typeof result.totpURI !== 'string' ||
@@ -159,30 +138,26 @@ export async function enableTwoFactorTotp(
 
 /** Disable 2FA; Better Auth requires the active session and current password. */
 export async function disableTwoFactor(password: string): Promise<void> {
-  const result = await apiFetch<{ status: boolean }>(
-    `${AUTH_BASE}/two-factor/disable`,
-    { method: 'POST', body: JSON.stringify({ password }) },
-  );
+  const result = await apiFetch<{ status: boolean }>(`${AUTH_BASE}/two-factor/disable`, {
+    method: 'POST',
+    body: JSON.stringify({ password }),
+  });
   if (result.status !== true) {
     throw new Error('The API did not confirm that two-factor authentication was disabled.');
   }
 }
 
 /** Verify a backup code during a pending sign-in challenge or active session. */
-export async function verifyTwoFactorBackupCode(
-  code: string,
-): Promise<TwoFactorVerifyResponse> {
-  const result = await apiFetch<unknown>(
-    `${AUTH_BASE}/two-factor/verify-backup-code`,
-    { method: 'POST', body: JSON.stringify({ code }) },
-  );
+export async function verifyTwoFactorBackupCode(code: string): Promise<TwoFactorVerifyResponse> {
+  const result = await apiFetch<unknown>(`${AUTH_BASE}/two-factor/verify-backup-code`, {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
   return requireTwoFactorSession(result);
 }
 
 /** Replace all existing recovery codes. The previous set becomes invalid. */
-export async function generateTwoFactorBackupCodes(
-  password: string,
-): Promise<string[]> {
+export async function generateTwoFactorBackupCodes(password: string): Promise<string[]> {
   const result = await apiFetch<BackupCodesResponse>(
     `${AUTH_BASE}/two-factor/generate-backup-codes`,
     { method: 'POST', body: JSON.stringify({ password }) },
@@ -205,10 +180,7 @@ export async function generateTwoFactorBackupCodes(
  * (or `?error=INVALID_TOKEN` when the token is invalid or expired).
  * The token is valid for one hour.
  */
-export async function requestPasswordReset(
-  email: string,
-  redirectTo: string,
-): Promise<void> {
+export async function requestPasswordReset(email: string, redirectTo: string): Promise<void> {
   await apiFetch<{ status: boolean }>(`${AUTH_BASE}/request-password-reset`, {
     method: 'POST',
     body: JSON.stringify({ email, redirectTo }),
@@ -219,10 +191,7 @@ export async function requestPasswordReset(
  * Complete a password reset (`POST /api/v1/auth/reset-password`).
  * The backend revokes existing sessions on success.
  */
-export async function resetPassword(
-  token: string,
-  newPassword: string,
-): Promise<void> {
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
   await apiFetch<{ status: boolean }>(`${AUTH_BASE}/reset-password`, {
     method: 'POST',
     body: JSON.stringify({ token, newPassword }),

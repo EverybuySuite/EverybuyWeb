@@ -19,7 +19,7 @@ export function useSignOut() {
 
     try {
       await signOut();
-      navigate('/signin', { replace: true });
+      void navigate('/signin', { replace: true });
     } catch (err: unknown) {
       setSignOutError(
         err instanceof ApiError

@@ -12,7 +12,10 @@ export function AuthLoadingScreen() {
         </div>
         <span className="font-extrabold text-2xl tracking-tight">Everybuy</span>
       </div>
-      <div className="flex items-center gap-2 text-sm text-[color:var(--color-muted)]" role="status">
+      <div
+        className="flex items-center gap-2 text-sm text-[color:var(--color-muted)]"
+        role="status"
+      >
         <span
           className="w-4 h-4 rounded-full border-2 border-[color:var(--color-border)] border-t-[color:var(--color-accent)] animate-spin"
           aria-hidden="true"
@@ -34,11 +37,7 @@ export function ProtectedRoute() {
 
   if (status === 'unauthenticated') {
     return (
-      <Navigate
-        to="/signin"
-        replace
-        state={{ from: `${location.pathname}${location.search}` }}
-      />
+      <Navigate to="/signin" replace state={{ from: `${location.pathname}${location.search}` }} />
     );
   }
 
@@ -60,22 +59,12 @@ export function OwnerRoute() {
 
   if (status === 'unauthenticated') {
     return (
-      <Navigate
-        to="/signin"
-        replace
-        state={{ from: `${location.pathname}${location.search}` }}
-      />
+      <Navigate to="/signin" replace state={{ from: `${location.pathname}${location.search}` }} />
     );
   }
 
   if (!isOwner) {
-    return (
-      <Navigate
-        to="/settings"
-        replace
-        state={{ ownerOnly: true }}
-      />
-    );
+    return <Navigate to="/settings" replace state={{ ownerOnly: true }} />;
   }
 
   return <Outlet />;

@@ -29,13 +29,10 @@ export async function updateStaff(
   staffId: string,
   input: UpdateStaffInput,
 ): Promise<StaffMember[]> {
-  const result = await apiFetch<StaffMember[]>(
-    `/api/v1/staff/${encodeURIComponent(staffId)}`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    },
-  );
+  const result = await apiFetch<StaffMember[]>(`/api/v1/staff/${encodeURIComponent(staffId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
   return Array.isArray(result) ? result : [];
 }
 
@@ -85,9 +82,7 @@ export async function fetchStaffInvitations(): Promise<StaffInvitation[]> {
 }
 
 /** Revoke a pending invitation (`DELETE /api/v1/staff/invitations/:id`, OwnerGuard). */
-export async function deleteStaffInvitation(
-  invitationId: string,
-): Promise<StaffInvitation> {
+export async function deleteStaffInvitation(invitationId: string): Promise<StaffInvitation> {
   return apiFetch<StaffInvitation>(
     `/api/v1/staff/invitations/${encodeURIComponent(invitationId)}`,
     { method: 'DELETE' },
@@ -98,13 +93,9 @@ export async function deleteStaffInvitation(
  * Read an invitation by its secret token
  * (`GET /api/v1/staff/invite/preview?token=…`, public).
  */
-export async function previewStaffInvitation(
-  token: string,
-): Promise<InvitationPreview> {
+export async function previewStaffInvitation(token: string): Promise<InvitationPreview> {
   const query = new URLSearchParams({ token });
-  return apiFetch<InvitationPreview>(
-    `/api/v1/staff/invite/preview?${query.toString()}`,
-  );
+  return apiFetch<InvitationPreview>(`/api/v1/staff/invite/preview?${query.toString()}`);
 }
 
 /**

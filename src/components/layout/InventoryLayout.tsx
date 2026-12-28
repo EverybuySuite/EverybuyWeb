@@ -283,10 +283,7 @@ function MoreSheet({
         className="glass-panel relative w-full max-h-[85vh] overflow-y-auto overscroll-contain rounded-t-[16px] pb-[env(safe-area-inset-bottom)] focus:outline-none"
       >
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-          <h2
-            id="more-sheet-title"
-            className="text-sm font-bold text-[color:var(--color-ink)]"
-          >
+          <h2 id="more-sheet-title" className="text-sm font-bold text-[color:var(--color-ink)]">
             More
           </h2>
           <button
@@ -303,9 +300,7 @@ function MoreSheet({
           <p className="text-sm font-semibold text-[color:var(--color-ink)] truncate">
             {displayName}
           </p>
-          {email && (
-            <p className="text-xs text-[color:var(--color-muted)] truncate">{email}</p>
-          )}
+          {email && <p className="text-xs text-[color:var(--color-muted)] truncate">{email}</p>}
         </div>
 
         <nav aria-label="More sections" className="px-3 pb-3">

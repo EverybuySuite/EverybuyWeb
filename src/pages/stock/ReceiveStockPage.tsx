@@ -4,11 +4,7 @@ import type { Product } from '../../types/product';
 import type { Supplier } from '../../types/stock';
 import { fetchProducts } from '../../lib/api/products';
 import { createStockAddition, fetchSuppliers } from '../../lib/api/stock';
-import {
-  CheckCircleIcon,
-  AlertCircleIcon,
-  RefreshCwIcon,
-} from '../../components/ui/Icons';
+import { CheckCircleIcon, AlertCircleIcon, RefreshCwIcon } from '../../components/ui/Icons';
 import { ApiError } from '../../lib/api/client';
 import { formatNaira } from '../../lib/utils/format';
 import { SheetSelect } from '../../components/ui/SheetSelect';
@@ -89,7 +85,7 @@ export function ReceiveStockPage() {
       setLoadingData(false);
     }
 
-    loadInitialData();
+    void loadInitialData();
 
     return () => {
       ignore = true;
@@ -107,9 +103,7 @@ export function ReceiveStockPage() {
   const unitCostTrimmed = unitCost.trim();
   const unitCostValid = UNIT_COST_PATTERN.test(unitCostTrimmed);
   const totalCostPreview =
-    unitCostValid && totalPacksToAdd > 0
-      ? Number(unitCostTrimmed) * totalPacksToAdd
-      : null;
+    unitCostValid && totalPacksToAdd > 0 ? Number(unitCostTrimmed) * totalPacksToAdd : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,9 +132,7 @@ export function ReceiveStockPage() {
       return;
     }
 
-    const supplierIdNum = selectedSupplierId
-      ? parseInt(selectedSupplierId, 10)
-      : undefined;
+    const supplierIdNum = selectedSupplierId ? parseInt(selectedSupplierId, 10) : undefined;
 
     const payload = JSON.stringify({
       productId: selectedProductId,
@@ -175,14 +167,12 @@ export function ReceiveStockPage() {
       const newBalance = result.updateProduct[0]?.stockPacks;
       setSuccessMessage(
         `Received ${totalPacksToAdd} packs for ${selectedProduct?.name || 'product'}.` +
-          (typeof newBalance === 'number'
-            ? ` New stock balance: ${newBalance} packs.`
-            : ''),
+          (typeof newBalance === 'number' ? ` New stock balance: ${newBalance} packs.` : ''),
       );
 
       // Redirect after brief delay
       setTimeout(() => {
-        navigate(`/inventory/${selectedProductId}`);
+        void navigate(`/inventory/${selectedProductId}`);
       }, 1200);
     } catch (err: unknown) {
       const apiErr = err instanceof ApiError ? err : null;
@@ -199,9 +189,7 @@ export function ReceiveStockPage() {
       } else if (apiErr?.status === 409) {
         setSubmitError(apiErr.message);
       } else {
-        setSubmitError(
-          apiErr?.message || 'Failed to record stock receipt. Please try again.',
-        );
+        setSubmitError(apiErr?.message || 'Failed to record stock receipt. Please try again.');
       }
     } finally {
       setSubmitting(false);
@@ -222,9 +210,7 @@ export function ReceiveStockPage() {
     return (
       <div className="space-y-6 max-w-xl mx-auto py-12 text-center">
         <AlertCircleIcon className="mx-auto text-[color:var(--color-danger-ink)] mb-3" size={36} />
-        <h2 className="text-lg font-bold text-[color:var(--color-ink)]">
-          Unable to Load Products
-        </h2>
+        <h2 className="text-lg font-bold text-[color:var(--color-ink)]">Unable to Load Products</h2>
         <p className="text-sm text-[color:var(--color-muted)] mt-1 mb-4">{pageError}</p>
         <button
           onClick={() => window.location.reload()}
@@ -266,12 +252,13 @@ export function ReceiveStockPage() {
       )}
 
       {/* Main Form Container */}
-      <form onSubmit={handleSubmit} className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 sm:p-8 space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 sm:p-8 space-y-6"
+      >
         {/* Section 1: Receipt details */}
         <div className="space-y-4">
-          <h2 className="text-lg font-bold text-[color:var(--color-ink)]">
-            Receipt details
-          </h2>
+          <h2 className="text-lg font-bold text-[color:var(--color-ink)]">Receipt details</h2>
 
           {suppliersError && (
             <div className="p-3 rounded-[8px] bg-[color:var(--color-subtle)] text-xs text-[color:var(--color-muted)] flex items-start gap-2">
@@ -309,9 +296,7 @@ export function ReceiveStockPage() {
 
         {/* Section 2: Stock received */}
         <div className="space-y-4">
-          <h2 className="text-lg font-bold text-[color:var(--color-ink)]">
-            Stock received
-          </h2>
+          <h2 className="text-lg font-bold text-[color:var(--color-ink)]">Stock received</h2>
 
           {/* Product selector */}
           <div className="space-y-1.5">
@@ -401,8 +386,7 @@ export function ReceiveStockPage() {
               className="w-full h-11 px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-ink)] focus:outline-none focus:border-[color:var(--color-accent)]"
             />
             <span className="block text-[11px] text-[color:var(--color-muted)]">
-              What you paid for one pack. For a bag, divide the bag price by{' '}
-              {packsPerBag} packs.
+              What you paid for one pack. For a bag, divide the bag price by {packsPerBag} packs.
               {totalCostPreview !== null
                 ? ` Total cost: ${formatNaira(String(totalCostPreview))}.`
                 : ''}
@@ -416,7 +400,10 @@ export function ReceiveStockPage() {
 
           {/* Conversion breakdown message matching receive.svg */}
           <div className="p-4 rounded-[8px] bg-[color:var(--color-accent-soft)] border border-[color:var(--color-border)] flex items-start gap-3">
-            <CheckCircleIcon size={20} className="shrink-0 text-[color:var(--color-accent-ink)] mt-0.5" />
+            <CheckCircleIcon
+              size={20}
+              className="shrink-0 text-[color:var(--color-accent-ink)] mt-0.5"
+            />
             <div className="text-xs space-y-0.5 text-[color:var(--color-accent-ink)]">
               <div className="font-semibold text-sm">
                 {bagCount > 0 ? `${bagCount} bags × ${packsPerBag} packs` : '0 bags'}
@@ -427,7 +414,6 @@ export function ReceiveStockPage() {
               </p>
             </div>
           </div>
-
         </div>
 
         {/* Actions */}

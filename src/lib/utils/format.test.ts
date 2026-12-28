@@ -93,9 +93,7 @@ describe('formatMovementLabel', () => {
     expect(formatMovementLabel('Receipt')).toBe('Receipt');
     expect(formatMovementLabel('Opening')).toBe('Opening stock');
     expect(formatMovementLabel('Adjustment')).toBe('Adjustment');
-    expect(formatMovementLabel('Adjustment', 'Monthly stocktake count')).toBe(
-      'Stocktake',
-    );
+    expect(formatMovementLabel('Adjustment', 'Monthly stocktake count')).toBe('Stocktake');
     expect(formatMovementLabel('Custom')).toBe('Custom');
   });
 });

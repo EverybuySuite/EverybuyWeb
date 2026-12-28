@@ -1,3 +1,10 @@
+# 2026-12-28 — W-01 through W-03 · Backend contract and web tooling
+
+- Verified S-23 completion and copied the frozen backend API contract, including organization routes, permissions, error codes, the two-owned-business limit and the two-owner limit per business.
+- Pinned Bun 1.5.0 in the project and CI. Removed Oxlint, formatted the codebase and kept Vite for development and production builds. Markdown stays outside formatting to preserve the backend contract and historical documentation.
+- Updated Better Auth and its passkey plugin to 1.7.32. Registered the organization client with the backend access rules and added permission checks for all four roles. The app requires `VITE_API_BASE_URL`. Tests set their own local origin.
+- Verified the frozen install, Bun type checking, lint, formatting, 127 tests including the invitation page, and the Vite production build.
+
 # 2026-11-06: Keyboard-Safe Navigation Layout
 
 Changed:

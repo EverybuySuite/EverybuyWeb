@@ -34,9 +34,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           {children}
         </div>
 
-        <p className="mt-6 text-xs font-medium text-[color:var(--color-muted)]">
-          Everybuy
-        </p>
+        <p className="mt-6 text-xs font-medium text-[color:var(--color-muted)]">Everybuy</p>
       </main>
     </div>
   );

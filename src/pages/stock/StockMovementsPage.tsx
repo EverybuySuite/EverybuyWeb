@@ -71,7 +71,7 @@ export function StockMovementsPage() {
       }
     }
 
-    execute();
+    void execute();
 
     return () => {
       ignore = true;
@@ -113,13 +113,7 @@ export function StockMovementsPage() {
         const typeLabel = formatMovementLabel(m.type, m.note);
 
         return matchesSearch(
-          [
-            prod?.name ?? '',
-            prod?.size ?? '',
-            m.note ?? '',
-            ref,
-            typeLabel,
-          ].join(' '),
+          [prod?.name ?? '', prod?.size ?? '', m.note ?? '', ref, typeLabel].join(' '),
           searchTerm,
         );
       }
@@ -135,7 +129,13 @@ export function StockMovementsPage() {
   };
 
   const getReferenceString = (m: StockMovement): string => {
-    if (m.note && (m.note.startsWith('Ref:') || m.note.startsWith('ST-') || m.note.startsWith('RC-') || m.note.startsWith('SL-'))) {
+    if (
+      m.note &&
+      (m.note.startsWith('Ref:') ||
+        m.note.startsWith('ST-') ||
+        m.note.startsWith('RC-') ||
+        m.note.startsWith('SL-'))
+    ) {
       return m.note.replace('Ref: ', '');
     }
     if (m.type === 'Sale' && m.saleItemId) {
@@ -191,7 +191,11 @@ export function StockMovementsPage() {
               <span>Adjust stock</span>
             </button>
             <Link
-              to={filterProductId ? `/inventory/receive?productId=${filterProductId}` : '/inventory/receive'}
+              to={
+                filterProductId
+                  ? `/inventory/receive?productId=${filterProductId}`
+                  : '/inventory/receive'
+              }
               className="inline-flex items-center gap-2 h-10 px-4 rounded-[8px] font-semibold text-xs bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)] hover:bg-[color:var(--color-accent-hover)] transition-colors"
             >
               <PlusIcon size={16} />
@@ -205,7 +209,11 @@ export function StockMovementsPage() {
       {filterProductId && (
         <div className="flex items-center gap-2 p-2.5 px-4 rounded-[8px] bg-[color:var(--color-accent-soft)] border border-[color:var(--color-border)] text-xs text-[color:var(--color-accent-ink)]">
           <span className="font-semibold">Filtered by product:</span>
-          <span>{activeProduct ? `${activeProduct.name} (${activeProduct.size || 'standard'})` : filterProductId}</span>
+          <span>
+            {activeProduct
+              ? `${activeProduct.name} (${activeProduct.size || 'standard'})`
+              : filterProductId}
+          </span>
           <button
             onClick={clearProductFilter}
             className="ml-auto inline-flex items-center gap-1 font-semibold hover:underline"

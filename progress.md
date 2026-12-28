@@ -1,8 +1,8 @@
 # progress.md — Everybuy Web Multi-Tenant SaaS Migration Tracker
 **Last Updated:** 2026-12-28
-**Active Phase:** Blocked — Waiting on Backend `S-23`
-**Next Recommended Task:** W-01 (Do NOT start until `EverybuyServer` Task `S-23` is `completed`)
-**Dependency Gate:** HARD GATE: Backend (`EverybuyServer` `S-23` + finalized `docs/API_CONTRACT.md`) must be finished before starting `W-01`.
+**Active Phase:** Phase 1 — Open Auth, Verification Fix & Onboarding
+**Next Recommended Task:** W-04
+**Dependency Gate:** Backend S-23 completed and frozen contract verified.
 
 --------------------------------------------------------------------------------
 
@@ -18,10 +18,10 @@
 
 #### Summary Snapshot
 *   **Total Planned Tasks:** 12
-*   **Completed:** 0
+*   **Completed:** 3
 *   **Working:** 0
-*   **Blocked:** 1
-*   **Not Started:** 11
+*   **Blocked:** 0
+*   **Not Started:** 9
 *(Keep these counts accurate whenever you change a task's status.)*
 
 --------------------------------------------------------------------------------
@@ -29,9 +29,9 @@
 #### Phase 0 — Gate Check & Bun 1.5.0 / Better Auth Client Alignment
 | ID | Feature / Task | Depends On | Status | Acceptance Criteria | Notes / Blockers |
 | -- | -------------- | ---------- | ------ | ------------------- | ---------------- |
-| W-01 | Verify backend `S-23` complete & lock finalized `docs/API_CONTRACT.md` | Server S-23 | blocked | Confirm `EverybuyServer` `S-23` is `completed`. Copy/sync exact endpoint paths, Better Auth `organization` endpoints, `ac`/`roles` matrix, error codes, and cap errors into `EverybuyWeb/docs/API_CONTRACT.md`. Remove `blocked` status only after backend contract is verified. | Waiting on backend `S-23` completion. |
-| W-02 | Switch lint/format/test to Bun 1.5.0 built-ins (keep Vite build) | W-01 | not started | Remove external `oxlint`, `prettier`, `vitest` packages and obsolete configs once moved into `bunfig.toml` (keeping Vite dev/build untouched). Ensure `AcceptInvitePage.test.tsx` and all unit tests pass under `bun test` with awaited async assertions. `bun check`, `bun lint`, `bun fmt --check`, `bun test`, and `vite build` pass with zero warnings. | — |
-| W-03 | Upgrade `better-auth` client packages to match server `1.7.x` (>= `1.7.32`) & add `organizationClient` | W-02 | not started | Upgrade `better-auth` and any `@better-auth/*` client packages together to match backend `1.7.x` (min `1.7.32`; fix any passkey transport type changes if imported). Configure `organizationClient` with shared `ac`/`roles` in `src/lib/auth-client.ts`. Do not upgrade unrelated packages. | — |
+| W-01 | Verify backend `S-23` complete & lock finalized `docs/API_CONTRACT.md` | Server S-23 | completed | Confirm `EverybuyServer` `S-23` is `completed`. Copy/sync exact endpoint paths, Better Auth `organization` endpoints, `ac`/`roles` matrix, error codes, and cap errors into `EverybuyWeb/docs/API_CONTRACT.md`. Remove `blocked` status only after backend contract is verified. | Backend verified. |
+| W-02 | Switch lint/format/test to Bun 1.5.0 built-ins (keep Vite build) | W-01 | completed | Remove external `oxlint`, `prettier`, `vitest` packages and obsolete configs once moved into `bunfig.toml` (keeping Vite dev/build untouched). Ensure `AcceptInvitePage.test.tsx` and all unit tests pass under `bun test` with awaited async assertions. `bun check`, `bun lint`, `bun fmt --check`, `bun test`, and `vite build` pass with zero warnings. | Bun 1.5.0 checks, 127 tests and production build passed. |
+| W-03 | Upgrade `better-auth` client packages to match server `1.7.x` (>= `1.7.32`) & add `organizationClient` | W-02 | completed | Upgrade `better-auth` and any `@better-auth/*` client packages together to match backend `1.7.x` (min `1.7.32`; fix any passkey transport type changes if imported). Configure `organizationClient` with shared `ac`/`roles` in `src/lib/auth-client.ts`. Do not upgrade unrelated packages. | Both packages pinned to 1.7.32. Four roles verified. |
 
 --------------------------------------------------------------------------------
 

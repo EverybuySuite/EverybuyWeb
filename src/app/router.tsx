@@ -172,9 +172,7 @@ export function AppRouter() {
               existing in-content back link. */}
           <Route
             element={
-              <SubPageLayout
-                back={{ fallback: '/inventory', label: 'Back to inventory' }}
-              />
+              <SubPageLayout back={{ fallback: '/inventory', label: 'Back to inventory' }} />
             }
           >
             <Route path="/inventory/new" element={<ProductSetupPage />} />
@@ -196,11 +194,7 @@ export function AppRouter() {
             <Route path="/inventory/:id" element={<ProductDetailPage />} />
           </Route>
 
-          <Route
-            element={
-              <SubPageLayout back={{ fallback: '/sales', label: 'Back to sales' }} />
-            }
-          >
+          <Route element={<SubPageLayout back={{ fallback: '/sales', label: 'Back to sales' }} />}>
             <Route path="/sales/new" element={<RecordSalePage />} />
           </Route>
           <Route element={<SubPageLayout />}>
@@ -225,9 +219,7 @@ export function AppRouter() {
 
           <Route
             element={
-              <SubPageLayout
-                back={{ fallback: '/stocktakes', label: 'Back to stocktakes' }}
-              />
+              <SubPageLayout back={{ fallback: '/stocktakes', label: 'Back to stocktakes' }} />
             }
           >
             <Route path="/stocktakes/:id" element={<StockTakeDetailPage />} />
@@ -236,9 +228,7 @@ export function AppRouter() {
           <Route element={<OwnerRoute />}>
             <Route
               element={
-                <SubPageLayout
-                  back={{ fallback: '/settings', label: 'Back to settings' }}
-                />
+                <SubPageLayout back={{ fallback: '/settings', label: 'Back to settings' }} />
               }
             >
               <Route path="/settings/security" element={<SecuritySettingsPage />} />

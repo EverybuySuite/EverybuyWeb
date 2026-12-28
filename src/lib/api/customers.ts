@@ -33,9 +33,7 @@ export async function fetchCustomer(id: string): Promise<Customer | null> {
  * Create a customer via POST /api/v1/customers
  * Guarded by StaffGuard. Only `name` is required by the backend.
  */
-export async function createCustomer(
-  input: CreateCustomerInput,
-): Promise<Customer[]> {
+export async function createCustomer(input: CreateCustomerInput): Promise<Customer[]> {
   // The backend returns the drizzle .returning() array.
   const result = await apiFetch<Customer[]>('/api/v1/customers', {
     method: 'POST',
@@ -52,13 +50,10 @@ export async function updateCustomer(
   id: string,
   input: UpdateCustomerInput,
 ): Promise<Customer | null> {
-  const result = await apiFetch<Customer[]>(
-    `/api/v1/customers/update/${encodeURIComponent(id)}`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    },
-  );
+  const result = await apiFetch<Customer[]>(`/api/v1/customers/update/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
   return Array.isArray(result) ? (result[0] ?? null) : null;
 }
 
@@ -67,12 +62,8 @@ export async function updateCustomer(
  * The backend computes each sale's paid amount, balance, status, and the
  * customer-level totals inside one repeatable-read transaction.
  */
-export async function fetchCustomerStatement(
-  id: string,
-): Promise<CustomerStatement> {
-  return apiFetch<CustomerStatement>(
-    `/api/v1/customers/${encodeURIComponent(id)}/statement`,
-  );
+export async function fetchCustomerStatement(id: string): Promise<CustomerStatement> {
+  return apiFetch<CustomerStatement>(`/api/v1/customers/${encodeURIComponent(id)}/statement`);
 }
 
 /**

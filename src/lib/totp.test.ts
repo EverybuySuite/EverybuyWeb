@@ -28,9 +28,7 @@ describe('parseTotpSetupUri', () => {
   });
 
   test('falls back to safe defaults for out-of-range options', () => {
-    const setup = parseTotpSetupUri(
-      'otpauth://totp/Everybuy?secret=JBSWY3DP&digits=99&period=-1',
-    );
+    const setup = parseTotpSetupUri('otpauth://totp/Everybuy?secret=JBSWY3DP&digits=99&period=-1');
 
     expect(setup?.digits).toBe(6);
     expect(setup?.period).toBe(30);

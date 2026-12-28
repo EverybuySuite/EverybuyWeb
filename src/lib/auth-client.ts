@@ -1,3 +1,5 @@
+import { organizationClient } from 'better-auth/client/plugins';
+import { ac, roles } from './permissions';
 import { createAuthClient } from 'better-auth/react';
 import { passkeyClient } from '@better-auth/passkey/client';
 import { API_BASE_URL } from './api/client';
@@ -16,5 +18,5 @@ export const authClient = createAuthClient({
   fetchOptions: {
     credentials: 'include',
   },
-  plugins: [passkeyClient()],
+  plugins: [passkeyClient(), organizationClient({ ac, roles })],
 });

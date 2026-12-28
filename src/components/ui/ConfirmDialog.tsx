@@ -40,9 +40,8 @@ export function ConfirmDialog({
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const previouslyFocused = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const first =
       panelRef.current?.querySelector<HTMLElement>(
@@ -105,10 +104,7 @@ export function ConfirmDialog({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2
-              id={titleId}
-              className="text-lg font-bold text-[color:var(--color-ink)]"
-            >
+            <h2 id={titleId} className="text-lg font-bold text-[color:var(--color-ink)]">
               {title}
             </h2>
             <div

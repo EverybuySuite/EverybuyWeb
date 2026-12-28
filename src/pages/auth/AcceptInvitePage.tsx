@@ -1,17 +1,7 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthShell } from '../../components/auth/AuthShell';
-import {
-  acceptStaffInvitation,
-  previewStaffInvitation,
-} from '../../lib/api/staff';
+import { acceptStaffInvitation, previewStaffInvitation } from '../../lib/api/staff';
 import {
   INVITATION_MAX_PASSWORD,
   INVITATION_MIN_PASSWORD,
@@ -25,10 +15,7 @@ import {
 } from '../../lib/invitations';
 import { formatLongDate } from '../../lib/utils/format';
 import type { InvitationPreview } from '../../types/staff';
-import {
-  AlertCircleIcon,
-  CheckCircleIcon,
-} from '../../components/ui/Icons';
+import { AlertCircleIcon, CheckCircleIcon } from '../../components/ui/Icons';
 
 type PreviewState = 'loading' | 'ready' | 'invalid' | 'error';
 type SubmitState = 'idle' | 'submitting' | 'done';
@@ -47,15 +34,10 @@ type SubmitState = 'idle' | 'submitting' | 'done';
 export function AcceptInvitePage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const token = useMemo(
-    () => getInvitationToken(searchParams.get('token')),
-    [searchParams],
-  );
+  const token = useMemo(() => getInvitationToken(searchParams.get('token')), [searchParams]);
 
   const [preview, setPreview] = useState<InvitationPreview | null>(null);
-  const [previewState, setPreviewState] = useState<PreviewState>(
-    token ? 'loading' : 'invalid',
-  );
+  const [previewState, setPreviewState] = useState<PreviewState>(token ? 'loading' : 'invalid');
   const [previewError, setPreviewError] = useState<string | null>(
     token ? null : MISSING_INVITATION_TOKEN_MESSAGE,
   );
@@ -104,9 +86,7 @@ export function AcceptInvitePage() {
   const visiblePreviewState: PreviewState =
     !token && submitState !== 'done' ? 'invalid' : previewState;
   const visiblePreviewError =
-    !token && submitState !== 'done'
-      ? MISSING_INVITATION_TOKEN_MESSAGE
-      : previewError;
+    !token && submitState !== 'done' ? MISSING_INVITATION_TOKEN_MESSAGE : previewError;
 
   const retryPreview = useCallback(() => {
     setPreview(null);
@@ -142,7 +122,7 @@ export function AcceptInvitePage() {
       setSubmitState('done');
 
       // Keep the token out of browser history after a confirmed acceptance.
-      navigate({ pathname: '/invite/accept' }, { replace: true });
+      void navigate({ pathname: '/invite/accept' }, { replace: true });
     } catch (err: unknown) {
       logInvitationDiagnostic('accept', err);
       setFieldError(describeInvitationAcceptError(err));
@@ -153,9 +133,7 @@ export function AcceptInvitePage() {
   }
 
   const confirmMismatch =
-    confirmation.length > 0 && password !== confirmation
-      ? 'The passwords do not match yet.'
-      : null;
+    confirmation.length > 0 && password !== confirmation ? 'The passwords do not match yet.' : null;
 
   return (
     <AuthShell>
@@ -174,9 +152,7 @@ export function AcceptInvitePage() {
 
       {visiblePreviewState === 'invalid' && (
         <>
-          <h1 className="text-xl font-semibold tracking-tight">
-            Invitation unavailable
-          </h1>
+          <h1 className="text-xl font-semibold tracking-tight">Invitation unavailable</h1>
           <div
             role="alert"
             className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)]"
@@ -190,9 +166,7 @@ export function AcceptInvitePage() {
 
       {visiblePreviewState === 'error' && (
         <>
-          <h1 className="text-xl font-semibold tracking-tight">
-            Unable to load the invitation
-          </h1>
+          <h1 className="text-xl font-semibold tracking-tight">Unable to load the invitation</h1>
           <div
             role="alert"
             className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)]"
@@ -218,17 +192,12 @@ export function AcceptInvitePage() {
       )}
 
       {visiblePreviewState === 'ready' && submitState === 'done' && (
-        <InvitationSuccess
-          name={preview?.name}
-          email={preview?.email}
-        />
+        <InvitationSuccess name={preview?.name} email={preview?.email} />
       )}
 
       {visiblePreviewState === 'ready' && submitState !== 'done' && preview && (
         <>
-          <h1 className="text-xl font-semibold tracking-tight">
-            Join the Everybuy team
-          </h1>
+          <h1 className="text-xl font-semibold tracking-tight">Join the Everybuy team</h1>
           <p className="mt-2 text-sm text-[color:var(--color-muted)]">
             {preview.name
               ? `${preview.name}, you were invited to join Everybuy as a staff member.`
@@ -251,14 +220,10 @@ export function AcceptInvitePage() {
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-[color:var(--color-muted)]">Role</dt>
-              <dd className="font-semibold text-[color:var(--color-ink)] text-right">
-                Staff
-              </dd>
+              <dd className="font-semibold text-[color:var(--color-ink)] text-right">Staff</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-[color:var(--color-muted)]">
-                Invitation expires
-              </dt>
+              <dt className="text-[color:var(--color-muted)]">Invitation expires</dt>
               <dd className="font-semibold text-[color:var(--color-ink)] text-right">
                 {formatLongDate(preview.expiresAt)}
               </dd>
@@ -290,12 +255,8 @@ export function AcceptInvitePage() {
                 placeholder={`At least ${INVITATION_MIN_PASSWORD} characters`}
                 className="w-full h-[46px] px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-ink)] placeholder:text-[color:var(--color-muted)] focus:outline-none focus:border-[color:var(--color-accent)]"
               />
-              <p
-                id="invite-password-hint"
-                className="mt-1 text-xs text-[color:var(--color-muted)]"
-              >
-                Use {INVITATION_MIN_PASSWORD} to {INVITATION_MAX_PASSWORD}{' '}
-                characters.
+              <p id="invite-password-hint" className="mt-1 text-xs text-[color:var(--color-muted)]">
+                Use {INVITATION_MIN_PASSWORD} to {INVITATION_MAX_PASSWORD} characters.
               </p>
             </div>
 
@@ -319,9 +280,7 @@ export function AcceptInvitePage() {
                   setConfirmation(event.target.value);
                   setFieldError(null);
                 }}
-                aria-describedby={
-                  confirmMismatch ? 'invite-confirm-hint' : undefined
-                }
+                aria-describedby={confirmMismatch ? 'invite-confirm-hint' : undefined}
                 aria-invalid={confirmMismatch ? true : undefined}
                 placeholder="Repeat the password"
                 className="w-full h-[46px] px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-ink)] placeholder:text-[color:var(--color-muted)] focus:outline-none focus:border-[color:var(--color-accent)]"
@@ -348,15 +307,10 @@ export function AcceptInvitePage() {
 
             <button
               type="submit"
-              disabled={isInvitationSubmitBlocked(
-                submitState === 'submitting',
-                token,
-              )}
+              disabled={isInvitationSubmitBlocked(submitState === 'submitting', token)}
               className="inline-flex items-center justify-center h-11 w-full rounded-[8px] bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)] text-sm font-semibold hover:bg-[color:var(--color-accent-hover)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {submitState === 'submitting'
-                ? 'Creating account…'
-                : 'Create account'}
+              {submitState === 'submitting' ? 'Creating account…' : 'Create account'}
             </button>
 
             <p className="text-center text-[11px] text-[color:var(--color-muted)]">
@@ -376,26 +330,18 @@ export function AcceptInvitePage() {
 }
 
 /** Confirmation shown only after the backend confirms account creation. */
-export function InvitationSuccess({
-  name,
-  email,
-}: {
-  name?: string;
-  email?: string;
-}) {
+export function InvitationSuccess({ name, email }: { name?: string; email?: string }) {
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight">
-        Your account is ready
-      </h1>
+      <h1 className="text-xl font-semibold tracking-tight">Your account is ready</h1>
       <div
         role="status"
         className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-success-bg)] p-3 text-xs text-[color:var(--color-success-ink)]"
       >
         <CheckCircleIcon size={16} className="shrink-0 mt-0.5" />
         <span>
-          {name ? `${name}, your` : 'Your'} Everybuy staff account has been
-          created. Sign in with {email ?? 'your email address'}.
+          {name ? `${name}, your` : 'Your'} Everybuy staff account has been created. Sign in with{' '}
+          {email ?? 'your email address'}.
         </span>
       </div>
       <Link

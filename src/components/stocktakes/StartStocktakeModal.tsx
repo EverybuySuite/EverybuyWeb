@@ -106,8 +106,8 @@ export function StartStocktakeModal({ onClose, onCreated }: StartStocktakeModalP
               className="h-11 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-sm text-[color:var(--color-ink)] placeholder:text-[color:var(--color-muted)] focus:border-[color:var(--color-accent)] focus:outline-none"
             />
             <p className="text-[11px] text-[color:var(--color-muted)]">
-              The expected quantity for each product is saved when the stocktake
-              starts. Counts do not change stock until an owner approves them.
+              The expected quantity for each product is saved when the stocktake starts. Counts do
+              not change stock until an owner approves them.
             </p>
           </div>
 

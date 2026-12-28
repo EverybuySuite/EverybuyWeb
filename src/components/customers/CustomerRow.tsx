@@ -15,11 +15,7 @@ interface CustomerRowProps {
   onSelect: (customerId: string) => void;
 }
 
-export function CustomerRow({
-  customer,
-  selected,
-  onSelect,
-}: CustomerRowProps) {
+export function CustomerRow({ customer, selected, onSelect }: CustomerRowProps) {
   return (
     <button
       type="button"

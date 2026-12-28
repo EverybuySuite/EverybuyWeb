@@ -57,7 +57,7 @@ export function SettingsPage() {
     setSigningOut(true);
     try {
       await signOut();
-      navigate('/signin', { replace: true });
+      void navigate('/signin', { replace: true });
     } catch (err: unknown) {
       setNotice({
         tone: 'error',
@@ -165,10 +165,7 @@ export function SettingsPage() {
           aria-labelledby="profile-heading"
           className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5"
         >
-          <h2
-            id="profile-heading"
-            className="text-sm font-bold text-[color:var(--color-ink)]"
-          >
+          <h2 id="profile-heading" className="text-sm font-bold text-[color:var(--color-ink)]">
             Profile
           </h2>
           <p className="text-xs text-[color:var(--color-muted)] mt-1">
@@ -178,13 +175,21 @@ export function SettingsPage() {
           <div className="mt-4">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-[color:var(--color-muted)]">Display name</p>
-                <p className="mt-1 break-words text-sm font-semibold text-[color:var(--color-ink)]">{currentName || '—'}</p>
+                <p className="text-[11px] font-medium text-[color:var(--color-muted)]">
+                  Display name
+                </p>
+                <p className="mt-1 break-words text-sm font-semibold text-[color:var(--color-ink)]">
+                  {currentName || '—'}
+                </p>
               </div>
               {!editingName && (
                 <button
                   type="button"
-                  onClick={() => { setNameDraft(currentName); setEditingName(true); setNameError(null); }}
+                  onClick={() => {
+                    setNameDraft(currentName);
+                    setEditingName(true);
+                    setNameError(null);
+                  }}
                   className="inline-flex h-11 shrink-0 items-center rounded-[8px] px-3 text-xs font-semibold text-[color:var(--color-accent-ink)] hover:bg-[color:var(--color-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)] sm:h-9"
                 >
                   Edit
@@ -193,7 +198,10 @@ export function SettingsPage() {
             </div>
             {editingName && (
               <form className="mt-3 space-y-2" onSubmit={handleSaveName} noValidate>
-                <label htmlFor="profile-name" className="block text-xs font-semibold text-[color:var(--color-ink)]">
+                <label
+                  htmlFor="profile-name"
+                  className="block text-xs font-semibold text-[color:var(--color-ink)]"
+                >
                   Display name
                 </label>
                 <input
@@ -202,15 +210,26 @@ export function SettingsPage() {
                   value={nameValue}
                   maxLength={120}
                   autoFocus
-                  onChange={(event) => { setNameDraft(event.target.value); setNameError(null); }}
+                  onChange={(event) => {
+                    setNameDraft(event.target.value);
+                    setNameError(null);
+                  }}
                   className="w-full h-11 px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-ink)] focus:outline-none focus:border-[color:var(--color-accent)]"
                 />
-                {nameError && <p role="alert" className="text-xs text-[color:var(--color-danger-ink)]">{nameError}</p>}
+                {nameError && (
+                  <p role="alert" className="text-xs text-[color:var(--color-danger-ink)]">
+                    {nameError}
+                  </p>
+                )}
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     disabled={savingName}
-                    onClick={() => { setNameDraft(null); setEditingName(false); setNameError(null); }}
+                    onClick={() => {
+                      setNameDraft(null);
+                      setEditingName(false);
+                      setNameError(null);
+                    }}
                     className="h-10 px-3 rounded-[8px] text-xs font-semibold text-[color:var(--color-muted)] hover:bg-[color:var(--color-subtle)] disabled:opacity-60"
                   >
                     Cancel
@@ -312,8 +331,7 @@ export function SettingsPage() {
                   Security
                 </h2>
                 <p className="mt-1 text-xs text-[color:var(--color-muted)]">
-                  Owner-only controls for authenticator-app 2FA, recovery codes
-                  and passkeys.
+                  Owner-only controls for authenticator-app 2FA, recovery codes and passkeys.
                 </p>
               </div>
             </div>
@@ -339,13 +357,28 @@ export function SettingsPage() {
         )}
 
         {isOwner && (
-          <section aria-labelledby="catalog-heading" className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5">
+          <section
+            aria-labelledby="catalog-heading"
+            className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5"
+          >
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-ink)]"><ClipboardListIcon size={18} /></div>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-ink)]">
+                <ClipboardListIcon size={18} />
+              </div>
               <div className="min-w-0 flex-1">
-                <h2 id="catalog-heading" className="text-sm font-bold text-[color:var(--color-ink)]">Categories &amp; brands</h2>
-                <p className="mt-1 text-xs text-[color:var(--color-muted)]">Add, deactivate or reactivate product categories and brands.</p>
-                <Link to="/settings/catalog" className="mt-3 inline-flex h-11 items-center gap-1 rounded-[8px] px-3 text-xs font-semibold text-[color:var(--color-accent-ink)] hover:bg-[color:var(--color-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)] sm:h-9">
+                <h2
+                  id="catalog-heading"
+                  className="text-sm font-bold text-[color:var(--color-ink)]"
+                >
+                  Categories &amp; brands
+                </h2>
+                <p className="mt-1 text-xs text-[color:var(--color-muted)]">
+                  Add, deactivate or reactivate product categories and brands.
+                </p>
+                <Link
+                  to="/settings/catalog"
+                  className="mt-3 inline-flex h-11 items-center gap-1 rounded-[8px] px-3 text-xs font-semibold text-[color:var(--color-accent-ink)] hover:bg-[color:var(--color-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)] sm:h-9"
+                >
                   Manage catalog <ChevronRightIcon size={14} />
                 </Link>
               </div>
@@ -353,13 +386,28 @@ export function SettingsPage() {
           </section>
         )}
         {isOwner && (
-          <section aria-labelledby="suppliers-heading" className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5">
+          <section
+            aria-labelledby="suppliers-heading"
+            className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5"
+          >
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-ink)]"><PackageIcon size={18} /></div>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-ink)]">
+                <PackageIcon size={18} />
+              </div>
               <div className="min-w-0 flex-1">
-                <h2 id="suppliers-heading" className="text-sm font-bold text-[color:var(--color-ink)]">Suppliers</h2>
-                <p className="mt-1 text-xs text-[color:var(--color-muted)]">Manage supplier contact details and availability.</p>
-                <Link to="/settings/suppliers" className="mt-3 inline-flex h-11 items-center gap-1 rounded-[8px] px-3 text-xs font-semibold text-[color:var(--color-accent-ink)] hover:bg-[color:var(--color-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)] sm:h-9">
+                <h2
+                  id="suppliers-heading"
+                  className="text-sm font-bold text-[color:var(--color-ink)]"
+                >
+                  Suppliers
+                </h2>
+                <p className="mt-1 text-xs text-[color:var(--color-muted)]">
+                  Manage supplier contact details and availability.
+                </p>
+                <Link
+                  to="/settings/suppliers"
+                  className="mt-3 inline-flex h-11 items-center gap-1 rounded-[8px] px-3 text-xs font-semibold text-[color:var(--color-accent-ink)] hover:bg-[color:var(--color-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)] sm:h-9"
+                >
                   Manage suppliers <ChevronRightIcon size={14} />
                 </Link>
               </div>
@@ -372,10 +420,19 @@ export function SettingsPage() {
           className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5"
         >
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-ink)]"><SunIcon size={18} /></div>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-ink)]">
+              <SunIcon size={18} />
+            </div>
             <div className="min-w-0">
-              <h2 id="appearance-heading" className="text-sm font-bold text-[color:var(--color-ink)]">Appearance</h2>
-              <p className="mt-1 text-xs text-[color:var(--color-muted)]">Applies to this device and is saved in this browser.</p>
+              <h2
+                id="appearance-heading"
+                className="text-sm font-bold text-[color:var(--color-ink)]"
+              >
+                Appearance
+              </h2>
+              <p className="mt-1 text-xs text-[color:var(--color-muted)]">
+                Applies to this device and is saved in this browser.
+              </p>
             </div>
           </div>
 
@@ -403,7 +460,6 @@ export function SettingsPage() {
               onClick={() => setPreference('device')}
             />
           </div>
-
         </section>
       </div>
 
@@ -415,15 +471,12 @@ export function SettingsPage() {
         aria-labelledby="session-heading"
         className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5"
       >
-        <h2
-          id="session-heading"
-          className="text-sm font-bold text-[color:var(--color-ink)]"
-        >
+        <h2 id="session-heading" className="text-sm font-bold text-[color:var(--color-ink)]">
           Session
         </h2>
         <p className="text-xs text-[color:var(--color-muted)] mt-1">
-          Sessions last up to seven days and are refreshed while you use the app.
-          Signing out revokes this session on the server.
+          Sessions last up to seven days and are refreshed while you use the app. Signing out
+          revokes this session on the server.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button

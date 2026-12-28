@@ -14,10 +14,7 @@ interface CapturedRequest {
   init?: RequestInit;
 }
 
-function mockJson(
-  body: unknown,
-  status = 200,
-): { request: () => CapturedRequest | undefined } {
+function mockJson(body: unknown, status = 200): { request: () => CapturedRequest | undefined } {
   let captured: CapturedRequest | undefined;
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -54,14 +51,9 @@ describe('staff invitation API', () => {
   });
 
   test('surfaces an invalid invitation as an ApiError with status 400', async () => {
-    mockJson(
-      { message: 'Invitation is invalid, expired, or already used' },
-      400,
-    );
+    mockJson({ message: 'Invitation is invalid, expired, or already used' }, 400);
 
-    const error = await previewStaffInvitation('b'.repeat(64)).catch(
-      (err: unknown) => err,
-    );
+    const error = await previewStaffInvitation('b'.repeat(64)).catch((err: unknown) => err);
 
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(400);
@@ -85,9 +77,7 @@ describe('staff invitation API', () => {
       acceptStaffInvitation({ token: 'c'.repeat(64), password: 'long-password' }),
     ).resolves.toEqual(result);
 
-    expect(request()?.url).toBe(
-      'http://localhost:3000/api/v1/staff/invite/accept',
-    );
+    expect(request()?.url).toBe('http://localhost:3000/api/v1/staff/invite/accept');
     expect(request()?.init?.method).toBe('POST');
     expect(request()?.init?.credentials).toBe('include');
     expect(JSON.parse(String(request()?.init?.body))).toEqual({

@@ -63,9 +63,7 @@ export function AppHeader({
               type="button"
               onClick={toggleTheme}
               className="w-11 h-11 lg:w-10 lg:h-10 rounded-[8px] flex items-center justify-center border border-[color:var(--color-border)] bg-[color:var(--color-surface)] hover:bg-[color:var(--color-subtle)] text-[color:var(--color-ink)] transition-colors"
-              aria-label={
-                theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'
-              }
+              aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
             >
               {theme === 'light' ? <MoonIcon size={18} /> : <SunIcon size={18} />}
             </button>

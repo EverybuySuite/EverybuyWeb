@@ -3,10 +3,7 @@ import { Link } from 'react-router-dom';
 import { requestPasswordReset } from '../../lib/api/auth';
 import { ApiError } from '../../lib/api/client';
 import { AuthShell } from '../../components/auth/AuthShell';
-import {
-  AlertCircleIcon,
-  CheckCircleIcon,
-} from '../../components/ui/Icons';
+import { AlertCircleIcon, CheckCircleIcon } from '../../components/ui/Icons';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -49,10 +46,7 @@ export function ForgotPasswordPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await requestPasswordReset(
-        trimmed,
-        `${window.location.origin}/reset-password`,
-      );
+      await requestPasswordReset(trimmed, `${window.location.origin}/reset-password`);
       setSentTo(trimmed);
     } catch (err: unknown) {
       setError(describeError(err));
@@ -65,8 +59,8 @@ export function ForgotPasswordPage() {
     <AuthShell>
       <h1 className="text-xl font-semibold tracking-tight">Reset your password</h1>
       <p className="mt-2 text-sm text-[color:var(--color-muted)]">
-        Enter the email address on your Everybuy account and we will send a reset
-        link. The link expires after one hour.
+        Enter the email address on your Everybuy account and we will send a reset link. The link
+        expires after one hour.
       </p>
 
       {sentTo ? (
@@ -77,8 +71,8 @@ export function ForgotPasswordPage() {
           >
             <CheckCircleIcon size={16} className="shrink-0 mt-0.5" />
             <span>
-              If an account exists for {sentTo}, a reset link is on its way. Check
-              the inbox and spam folder.
+              If an account exists for {sentTo}, a reset link is on its way. Check the inbox and
+              spam folder.
             </span>
           </div>
           <button

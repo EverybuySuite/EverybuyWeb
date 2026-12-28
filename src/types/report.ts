@@ -71,7 +71,16 @@ export interface ProfitReport {
   netProfit: string | null;
   missingCostCount: number;
   missingCostSales: Array<{
-    saleId: string; saleNumber: string; soldAt: string;
-    items: Array<{ saleItemId: string; productId: string; productName: string; quantity: number; packsPerUnit: number; currentCostPerPack: string | null }>;
+    saleId: string;
+    saleNumber: string;
+    soldAt: string;
+    items: Array<{
+      saleItemId: string;
+      productId: string;
+      productName: string;
+      quantity: number;
+      packsPerUnit: number;
+      currentCostPerPack: string | null;
+    }>;
   }>;
 }

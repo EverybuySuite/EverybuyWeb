@@ -37,9 +37,7 @@ describe('fromKobo', () => {
   test('round-trips with toKobo', () => {
     for (const value of ['0.00', '0.01', '19.05', '19.5', '9800.00', '-42.10']) {
       expect(fromKobo(toKobo(value))).toBe(
-        value.includes('.') && value.split('.')[1].length === 1
-          ? `${value}0`
-          : value,
+        value.includes('.') && value.split('.')[1].length === 1 ? `${value}0` : value,
       );
     }
   });

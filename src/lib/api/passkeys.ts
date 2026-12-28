@@ -136,9 +136,7 @@ export async function signInWithPasskey(): Promise<PasskeySignInResult> {
   // Better Auth's inferred `User` type omits the two-factor plugin field even
   // though the backend returns the full user row. Narrow it without widening
   // the client type to `any`.
-  const twoFactorEnabled =
-    'twoFactorEnabled' in data.user &&
-    data.user.twoFactorEnabled === true;
+  const twoFactorEnabled = 'twoFactorEnabled' in data.user && data.user.twoFactorEnabled === true;
 
   return {
     sessionId: data.session.id,

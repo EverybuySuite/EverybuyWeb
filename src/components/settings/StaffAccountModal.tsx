@@ -21,11 +21,7 @@ const MAX_PASSWORD = 128;
  * (`POST /api/v1/staff/invite`) or creates an account with an initial password
  * (`POST /api/v1/staff`). Both endpoints are verified in the backend.
  */
-export function StaffAccountModal({
-  onClose,
-  onCreated,
-  onInvited,
-}: StaffAccountModalProps) {
+export function StaffAccountModal({ onClose, onCreated, onInvited }: StaffAccountModalProps) {
   const [mode, setMode] = useState<Mode>('invite');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -74,9 +70,7 @@ export function StaffAccountModal({
     }
     if (mode === 'create') {
       if (password.length < MIN_PASSWORD || password.length > MAX_PASSWORD) {
-        setError(
-          `The password must be between ${MIN_PASSWORD} and ${MAX_PASSWORD} characters.`,
-        );
+        setError(`The password must be between ${MIN_PASSWORD} and ${MAX_PASSWORD} characters.`);
         return;
       }
       if (password !== confirm) {
@@ -107,22 +101,16 @@ export function StaffAccountModal({
           if (err.status === 400) {
             setError('Check the name and email address, then try again.');
           } else if (err.status === 409) {
-            setError(
-              'An account or open invitation already exists for this email address.',
-            );
+            setError('An account or open invitation already exists for this email address.');
             setHint(
               'The invitation list below shows the current open invitation. Revoke it before sending a new one.',
             );
           } else if (err.status === 500) {
             setError('Invitation emails are unavailable right now.');
-            setHint(
-              'Try again later, or set a password for this staff member now.',
-            );
+            setHint('Try again later, or set a password for this staff member now.');
           } else if (err.status === 503) {
             setError('The invitation email could not be delivered.');
-            setHint(
-              'Try again, or create the account with a password instead.',
-            );
+            setHint('Try again, or create the account with a password instead.');
           } else if (err.status === 429) {
             setError('Too many requests. Wait a moment and try again.');
           } else {
@@ -130,18 +118,14 @@ export function StaffAccountModal({
           }
         } else if (err.status === 409) {
           setError('An account already exists for this email address.');
-          setHint(
-            'Use the email invitation flow if this person still needs access.',
-          );
+          setHint('Use the email invitation flow if this person still needs access.');
         } else if (err.status === 429) {
           setError('Too many requests. Wait a moment and try again.');
         } else {
           setError(err.message || 'The account could not be created.');
         }
       } else {
-        setError(
-          'Unable to connect. Check your connection and try again.',
-        );
+        setError('Unable to connect. Check your connection and try again.');
       }
     } finally {
       setPending(false);
@@ -166,10 +150,7 @@ export function StaffAccountModal({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2
-              id="staff-modal-title"
-              className="text-lg font-bold text-[color:var(--color-ink)]"
-            >
+            <h2 id="staff-modal-title" className="text-lg font-bold text-[color:var(--color-ink)]">
               Add a staff member
             </h2>
             <p className="text-xs text-[color:var(--color-muted)] mt-1">
@@ -192,16 +173,10 @@ export function StaffAccountModal({
           aria-label="How to add the staff member"
           className="mt-5 grid grid-cols-2 gap-1 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-subtle)] p-1"
         >
-          <ModeButton
-            active={mode === 'invite'}
-            onClick={() => switchMode('invite')}
-          >
+          <ModeButton active={mode === 'invite'} onClick={() => switchMode('invite')}>
             Email invitation
           </ModeButton>
-          <ModeButton
-            active={mode === 'create'}
-            onClick={() => switchMode('create')}
-          >
+          <ModeButton active={mode === 'create'} onClick={() => switchMode('create')}>
             Set password now
           </ModeButton>
         </div>
@@ -214,16 +189,14 @@ export function StaffAccountModal({
 
         <div className="mt-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-subtle)] p-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-[color:var(--color-ink)]">
-              Role
-            </span>
+            <span className="text-xs font-semibold text-[color:var(--color-ink)]">Role</span>
             <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[color:var(--color-surface)] text-[color:var(--color-muted)]">
               Staff
             </span>
           </div>
           <p className="text-[11px] text-[color:var(--color-muted)] mt-1">
-            Staff can record stock, sales, customers and expenses. An owner can
-            change the role from the team list after the account is active.
+            Staff can record stock, sales, customers and expenses. An owner can change the role from
+            the team list after the account is active.
           </p>
         </div>
 
@@ -334,9 +307,7 @@ export function StaffAccountModal({
               <AlertCircleIcon size={16} className="shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p>{error}</p>
-                {hint && (
-                  <p className="text-[color:var(--color-muted)]">{hint}</p>
-                )}
+                {hint && <p className="text-[color:var(--color-muted)]">{hint}</p>}
               </div>
             </div>
           )}
@@ -355,11 +326,7 @@ export function StaffAccountModal({
               disabled={pending}
               className="h-11 px-5 rounded-[8px] bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)] text-sm font-semibold hover:bg-[color:var(--color-accent-hover)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {pending
-                ? 'Saving…'
-                : mode === 'invite'
-                  ? 'Send invitation'
-                  : 'Create account'}
+              {pending ? 'Saving…' : mode === 'invite' ? 'Send invitation' : 'Create account'}
             </button>
           </div>
         </form>

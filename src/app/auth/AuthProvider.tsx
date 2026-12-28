@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AuthContext,
   type AuthContextValue,
@@ -22,11 +15,7 @@ import {
 } from '../../lib/api/auth';
 import { fetchMe } from '../../lib/api/me';
 import { UNAUTHORIZED_EVENT } from '../../lib/api/client';
-import {
-  isTwoFactorChallenge,
-  type AuthUser,
-  type TwoFactorMethod,
-} from '../../types/auth';
+import { isTwoFactorChallenge, type AuthUser, type TwoFactorMethod } from '../../types/auth';
 import type { Me } from '../../types/me';
 
 /**
@@ -164,9 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithPasskey = useCallback(async () => {
     // Load the Better Auth browser client only when passwordless sign-in is
     // requested, so it is not part of the initial authenticated bundle.
-    const { signInWithPasskey: requestPasskeySignIn } = await import(
-      '../../lib/api/passkeys'
-    );
+    const { signInWithPasskey: requestPasskeySignIn } = await import('../../lib/api/passkeys');
     const result = await requestPasskeySignIn();
     sessionUserId.current = result.user.id;
     setUser(result.user);

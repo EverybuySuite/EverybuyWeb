@@ -30,10 +30,7 @@ describe('passkeyErrorFrom', () => {
   });
 
   test('classifies backend statuses and session failures', () => {
-    const error = passkeyErrorFrom(
-      { code: 'SESSION_REQUIRED', status: 401 },
-      'list',
-    );
+    const error = passkeyErrorFrom({ code: 'SESSION_REQUIRED', status: 401 }, 'list');
 
     expect(error.source).toBe('server');
     expect(isUnauthorizedPasskeyError(error)).toBe(true);

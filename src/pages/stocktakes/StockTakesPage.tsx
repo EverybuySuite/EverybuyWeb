@@ -2,10 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { StockTake } from '../../types/stocktake';
 import { fetchStockTakes } from '../../lib/api/stockTakes';
-import {
-  describeStockTakeError,
-  STOCK_TAKE_PAGE_SIZE,
-} from '../../lib/stocktakes';
+import { describeStockTakeError, STOCK_TAKE_PAGE_SIZE } from '../../lib/stocktakes';
 import { formatShortDate } from '../../lib/utils/format';
 import { StockTakeStatusBadge } from '../../components/stocktakes/StockTakeStatusBadge';
 import { StartStocktakeModal } from '../../components/stocktakes/StartStocktakeModal';
@@ -91,20 +88,14 @@ export function StockTakesPage() {
         >
           <div className="h-6 w-48 rounded-[4px] bg-[color:var(--color-subtle)]" />
           {[...Array(4)].map((_, index) => (
-            <div
-              key={index}
-              className="h-12 rounded-[8px] bg-[color:var(--color-subtle)]"
-            />
+            <div key={index} className="h-12 rounded-[8px] bg-[color:var(--color-subtle)]" />
           ))}
         </div>
       )}
 
       {!loading && error && (
         <div className="mx-auto max-w-md space-y-3 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-6 text-center">
-          <AlertCircleIcon
-            className="mx-auto text-[color:var(--color-danger-ink)]"
-            size={32}
-          />
+          <AlertCircleIcon className="mx-auto text-[color:var(--color-danger-ink)]" size={32} />
           <h2 className="text-base font-semibold text-[color:var(--color-ink)]">
             Unable to load stocktakes
           </h2>
@@ -122,16 +113,11 @@ export function StockTakesPage() {
 
       {!loading && !error && stockTakes.length === 0 && (
         <div className="space-y-3 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-12 text-center">
-          <ClipboardListIcon
-            className="mx-auto text-[color:var(--color-muted)]"
-            size={32}
-          />
-          <p className="text-sm font-semibold text-[color:var(--color-ink)]">
-            No stocktakes yet
-          </p>
+          <ClipboardListIcon className="mx-auto text-[color:var(--color-muted)]" size={32} />
+          <p className="text-sm font-semibold text-[color:var(--color-ink)]">No stocktakes yet</p>
           <p className="mx-auto max-w-sm text-xs text-[color:var(--color-muted)]">
-            Start a stocktake to record what is physically on the shelf. Every
-            active product is included with its current stock.
+            Start a stocktake to record what is physically on the shelf. Every active product is
+            included with its current stock.
           </p>
           <button
             type="button"

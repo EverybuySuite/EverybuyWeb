@@ -26,12 +26,7 @@ interface CountStockModalProps {
  * calls the bulk unit a bag (DEC-022). The backend stores one pack total, so
  * the split is a local input convenience, not a separate persisted field.
  */
-export function CountStockModal({
-  stockTakeId,
-  item,
-  onClose,
-  onSaved,
-}: CountStockModalProps) {
+export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountStockModalProps) {
   const titleId = useId();
   const bagsId = useId();
   const looseId = useId();
@@ -64,8 +59,7 @@ export function CountStockModal({
   const previewTotal = canPreviewNumbers
     ? countedPacksFromBags(previewBags, previewLoose, item.packsPerBag)
     : null;
-  const previewDifference =
-    previewTotal === null ? null : previewTotal - item.expectedPacks;
+  const previewDifference = previewTotal === null ? null : previewTotal - item.expectedPacks;
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -227,8 +221,8 @@ export function CountStockModal({
           </div>
 
           <p className="text-[11px] text-[color:var(--color-muted)]">
-            Saving records the count only. Stock balances change after an owner
-            approves the stocktake, and later sales or receipts are kept.
+            Saving records the count only. Stock balances change after an owner approves the
+            stocktake, and later sales or receipts are kept.
           </p>
 
           {error && (
@@ -252,11 +246,7 @@ export function CountStockModal({
               disabled={submitting || !validation.valid}
               className="h-11 rounded-[8px] bg-[color:var(--color-accent)] px-4 text-sm font-semibold text-[color:var(--color-on-accent)] transition-colors hover:bg-[color:var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:text-xs"
             >
-              {submitting
-                ? 'Saving…'
-                : item.countedPacks === null
-                  ? 'Save count'
-                  : 'Update count'}
+              {submitting ? 'Saving…' : item.countedPacks === null ? 'Save count' : 'Update count'}
             </button>
           </div>
         </form>

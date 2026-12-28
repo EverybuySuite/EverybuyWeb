@@ -80,9 +80,7 @@ describe('invitation preview errors', () => {
       kind: 'server',
       message: 'Too many invitation checks. Wait a moment and try again.',
     });
-    expect(describeInvitationPreviewError(new ApiError('Boom', 500)).kind).toBe(
-      'server',
-    );
+    expect(describeInvitationPreviewError(new ApiError('Boom', 500)).kind).toBe('server');
   });
 
   test('maps network failures without exposing internals', () => {
@@ -110,9 +108,7 @@ describe('invitation acceptance errors', () => {
     ).toContain('already exists');
 
     expect(
-      describeInvitationAcceptError(
-        new ApiError('Account creation failed; please retry', 409),
-      ),
+      describeInvitationAcceptError(new ApiError('Account creation failed; please retry', 409)),
     ).toContain('could not be created');
   });
 
@@ -140,29 +136,17 @@ describe('owner invitation status', () => {
 
   test('shows pending, processing, accepted and expired states', () => {
     expect(
-      invitationStatusOf(
-        { status: 'pending', expiresAt: future, acceptedAt: null },
-        now,
-      ),
+      invitationStatusOf({ status: 'pending', expiresAt: future, acceptedAt: null }, now),
     ).toBe('pending');
     expect(
-      invitationStatusOf(
-        { status: 'processing', expiresAt: future, acceptedAt: null },
-        now,
-      ),
+      invitationStatusOf({ status: 'processing', expiresAt: future, acceptedAt: null }, now),
     ).toBe('processing');
     expect(
-      invitationStatusOf(
-        { status: 'accepted', expiresAt: future, acceptedAt: future },
-        now,
-      ),
+      invitationStatusOf({ status: 'accepted', expiresAt: future, acceptedAt: future }, now),
     ).toBe('accepted');
-    expect(
-      invitationStatusOf(
-        { status: 'pending', expiresAt: past, acceptedAt: null },
-        now,
-      ),
-    ).toBe('expired');
+    expect(invitationStatusOf({ status: 'pending', expiresAt: past, acceptedAt: null }, now)).toBe(
+      'expired',
+    );
   });
 
   test('labels every supported status', () => {
@@ -174,29 +158,17 @@ describe('owner invitation status', () => {
 
   test('keeps only invitations that still need accepting', () => {
     expect(
-      isPendingInvitation(
-        { status: 'pending', expiresAt: future, acceptedAt: null },
-        now,
-      ),
+      isPendingInvitation({ status: 'pending', expiresAt: future, acceptedAt: null }, now),
     ).toBe(true);
     expect(
-      isPendingInvitation(
-        { status: 'processing', expiresAt: future, acceptedAt: null },
-        now,
-      ),
+      isPendingInvitation({ status: 'processing', expiresAt: future, acceptedAt: null }, now),
     ).toBe(true);
     expect(
-      isPendingInvitation(
-        { status: 'accepted', expiresAt: future, acceptedAt: future },
-        now,
-      ),
+      isPendingInvitation({ status: 'accepted', expiresAt: future, acceptedAt: future }, now),
     ).toBe(false);
-    expect(
-      isPendingInvitation(
-        { status: 'pending', expiresAt: past, acceptedAt: null },
-        now,
-      ),
-    ).toBe(false);
+    expect(isPendingInvitation({ status: 'pending', expiresAt: past, acceptedAt: null }, now)).toBe(
+      false,
+    );
     // A stale pending row past its expiry must not sit in "Pending invitations".
     expect(
       isPendingInvitation(

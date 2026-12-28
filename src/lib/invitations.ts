@@ -20,11 +20,7 @@ export interface InvitationPreviewFailure {
   message: string;
 }
 
-export type InvitationDisplayStatus =
-  | 'pending'
-  | 'processing'
-  | 'accepted'
-  | 'expired';
+export type InvitationDisplayStatus = 'pending' | 'processing' | 'accepted' | 'expired';
 
 export const MISSING_INVITATION_TOKEN_MESSAGE =
   'This invitation link is missing its token. Open the full link from your invitation email, or ask an owner for a new invitation.';
@@ -32,8 +28,7 @@ export const MISSING_INVITATION_TOKEN_MESSAGE =
 const INVALID_TOKEN_MESSAGE =
   'This invitation is no longer available. It may have expired, already been used, or been replaced. Ask an owner for a new invitation.';
 
-const NETWORK_MESSAGE =
-  'We could not reach Everybuy. Check your connection and try again.';
+const NETWORK_MESSAGE = 'We could not reach Everybuy. Check your connection and try again.';
 
 /** Returns a trimmed token, or an empty string when the query parameter is absent. */
 export function getInvitationToken(rawToken: string | null | undefined): string {
@@ -45,9 +40,7 @@ export function hasInvitationToken(rawToken: string | null | undefined): boolean
   return getInvitationToken(rawToken).length > 0;
 }
 
-export type InvitationPasswordValidation =
-  | { valid: true }
-  | { valid: false; message: string };
+export type InvitationPasswordValidation = { valid: true } | { valid: false; message: string };
 
 /**
  * Mirrors the verified backend password rule (12–128 characters) and checks
@@ -57,10 +50,7 @@ export function validateInvitationPassword(
   password: string,
   confirmation: string,
 ): InvitationPasswordValidation {
-  if (
-    password.length < INVITATION_MIN_PASSWORD ||
-    password.length > INVITATION_MAX_PASSWORD
-  ) {
+  if (password.length < INVITATION_MIN_PASSWORD || password.length > INVITATION_MAX_PASSWORD) {
     return {
       valid: false,
       message: `Choose a password between ${INVITATION_MIN_PASSWORD} and ${INVITATION_MAX_PASSWORD} characters.`,
@@ -78,10 +68,7 @@ export function validateInvitationPassword(
  * Prevents a second submit while the first request is in flight. The page also
  * uses a ref so two events in the same tick cannot both pass this check.
  */
-export function isInvitationSubmitBlocked(
-  submitting: boolean,
-  token: string,
-): boolean {
+export function isInvitationSubmitBlocked(submitting: boolean, token: string): boolean {
   return submitting || getInvitationToken(token).length === 0;
 }
 
@@ -90,9 +77,7 @@ export function isInvitationSubmitBlocked(
  * answers 400 for invalid, expired, accepted and revoked tokens, so the UI
  * cannot claim a more specific state without inventing one.
  */
-export function describeInvitationPreviewError(
-  error: unknown,
-): InvitationPreviewFailure {
+export function describeInvitationPreviewError(error: unknown): InvitationPreviewFailure {
   if (error instanceof ApiError) {
     if (error.status === 400) {
       return { kind: 'invalid', message: INVALID_TOKEN_MESSAGE };
@@ -106,8 +91,7 @@ export function describeInvitationPreviewError(
     if (error.status >= 500) {
       return {
         kind: 'server',
-        message:
-          'Everybuy could not check this invitation right now. Try again shortly.',
+        message: 'Everybuy could not check this invitation right now. Try again shortly.',
       };
     }
     return {

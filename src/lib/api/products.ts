@@ -62,10 +62,7 @@ export async function createProduct(input: CreateProductInput): Promise<Product>
  * Route: PATCH /api/v1/products/:id
  * Guarded by: OwnerGuard (requires Owner role)
  */
-export async function updateProduct(
-  id: string,
-  input: UpdateProductInput
-): Promise<Product> {
+export async function updateProduct(id: string, input: UpdateProductInput): Promise<Product> {
   const res = await apiFetch<Product[] | Product>(`/api/v1/products/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(input),

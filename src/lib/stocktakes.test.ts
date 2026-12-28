@@ -64,15 +64,17 @@ describe('pack arithmetic', () => {
 
 describe('count validation', () => {
   test('accepts whole bags and loose packs', () => {
-    expect(
-      validateCountInput({ bags: '10', loosePacks: '1', packsPerBag: 6 }),
-    ).toEqual({ valid: true, countedPacks: 61 });
+    expect(validateCountInput({ bags: '10', loosePacks: '1', packsPerBag: 6 })).toEqual({
+      valid: true,
+      countedPacks: 61,
+    });
   });
 
   test('accepts zero, which is a real physical count', () => {
-    expect(
-      validateCountInput({ bags: '0', loosePacks: '0', packsPerBag: 6 }),
-    ).toEqual({ valid: true, countedPacks: 0 });
+    expect(validateCountInput({ bags: '0', loosePacks: '0', packsPerBag: 6 })).toEqual({
+      valid: true,
+      countedPacks: 0,
+    });
   });
 
   test('rejects blank, negative, decimal and non-numeric input', () => {
@@ -110,21 +112,13 @@ describe('count validation', () => {
 
 describe('difference from expected stock', () => {
   test('is null until the item is counted', () => {
-    expect(
-      differenceFromExpected({ countedPacks: null, expectedPacks: 62 }),
-    ).toBeNull();
+    expect(differenceFromExpected({ countedPacks: null, expectedPacks: 62 })).toBeNull();
   });
 
   test('is the signed gap between counted and expected packs', () => {
-    expect(
-      differenceFromExpected({ countedPacks: 61, expectedPacks: 62 }),
-    ).toBe(-1);
-    expect(
-      differenceFromExpected({ countedPacks: 98, expectedPacks: 97 }),
-    ).toBe(1);
-    expect(
-      differenceFromExpected({ countedPacks: 8, expectedPacks: 8 }),
-    ).toBe(0);
+    expect(differenceFromExpected({ countedPacks: 61, expectedPacks: 62 })).toBe(-1);
+    expect(differenceFromExpected({ countedPacks: 98, expectedPacks: 97 })).toBe(1);
+    expect(differenceFromExpected({ countedPacks: 8, expectedPacks: 8 })).toBe(0);
   });
 });
 
@@ -169,7 +163,10 @@ describe('stocktake error copy', () => {
   test('directs owners to value missing-cost stock before approval', () => {
     expect(
       describeStockTakeError(
-        new ApiError('Record the acquisition cost per pack for product abc before approving this stock increase.', 409),
+        new ApiError(
+          'Record the acquisition cost per pack for product abc before approving this stock increase.',
+          409,
+        ),
         'finalize',
       ),
     ).toContain('Enter the known cost in product setup');
@@ -188,8 +185,6 @@ describe('stocktake error copy', () => {
   });
 
   test('falls back to a network message for unknown failures', () => {
-    expect(describeStockTakeError(new Error('boom'), 'load')).toContain(
-      'could not reach Everybuy',
-    );
+    expect(describeStockTakeError(new Error('boom'), 'load')).toContain('could not reach Everybuy');
   });
 });

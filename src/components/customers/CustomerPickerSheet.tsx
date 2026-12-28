@@ -27,16 +27,12 @@ export function CustomerPickerSheet({
   onClose,
   onAddCustomer,
 }: CustomerPickerSheetProps) {
-  const [mode, setMode] = useState<PickerMode>(
-    selectedCustomerId ? 'customer' : 'full',
-  );
+  const [mode, setMode] = useState<PickerMode>(selectedCustomerId ? 'customer' : 'full');
   const [search, setSearch] = useState('');
 
   const filteredCustomers = useMemo(() => {
     if (!search.trim()) return customers;
-    return customers.filter((customer) =>
-      matchesSearch(customer.name, search),
-    );
+    return customers.filter((customer) => matchesSearch(customer.name, search));
   }, [customers, search]);
 
   function chooseFullPayment() {

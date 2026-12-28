@@ -127,18 +127,14 @@ describe('stocktake API', () => {
     const finalizeMock = mockJson({ id: 'st-1', status: 'Finalized' });
     const finalized = await finalizeStockTake('st-1');
     expect(finalized.status).toBe('Finalized');
-    expect(finalizeMock.request()?.url).toContain(
-      '/api/v1/stock-takes/st-1/finalize',
-    );
+    expect(finalizeMock.request()?.url).toContain('/api/v1/stock-takes/st-1/finalize');
     expect(finalizeMock.request()?.init?.method).toBe('POST');
     expect(finalizeMock.request()?.init?.body).toBeUndefined();
 
     const cancelMock = mockJson({ id: 'st-2', status: 'Cancelled' });
     const cancelled = await cancelStockTake('st-2');
     expect(cancelled.status).toBe('Cancelled');
-    expect(cancelMock.request()?.url).toContain(
-      '/api/v1/stock-takes/st-2/cancel',
-    );
+    expect(cancelMock.request()?.url).toContain('/api/v1/stock-takes/st-2/cancel');
     expect(cancelMock.request()?.init?.method).toBe('POST');
   });
 });

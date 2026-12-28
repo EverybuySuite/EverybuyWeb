@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+if (!API_BASE_URL) throw new Error('VITE_API_BASE_URL is required.');
 
 /**
  * Emitted when a non-auth request is rejected with 401, i.e. the session has
@@ -18,11 +19,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T = unknown>(
-  path: string,
-  options: RequestInit = {}
-): Promise<T> {
-  const url = path.startsWith('http') ? path : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+export async function apiFetch<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
+  const url = path.startsWith('http')
+    ? path
+    : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 
   const headers = new Headers(options.headers || {});
   if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) {
@@ -46,17 +46,14 @@ export async function apiFetch<T = unknown>(
         data = null;
       }
     }
-    const message = (typeof data === 'object' && data && 'message' in data && typeof (data as any).message === 'string')
-      ? (data as any).message
-      : res.statusText || 'Request failed';
+    const message =
+      typeof data === 'object' && data && 'message' in data && typeof data.message === 'string'
+        ? data.message
+        : res.statusText || 'Request failed';
 
     // Auth endpoints legitimately return 401 for bad credentials; only surface
     // expired/revoked sessions from application requests.
-    if (
-      res.status === 401 &&
-      !path.startsWith('/api/v1/auth/') &&
-      typeof window !== 'undefined'
-    ) {
+    if (res.status === 401 && !path.startsWith('/api/v1/auth/') && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
     }
 

@@ -12,10 +12,7 @@ import type {
  * Fetch a page of stock movements from GET /api/v1/stock/movements
  * Backend defaults: page 1, limit 20 (max 100), ordered newest first.
  */
-export async function fetchStockMovements(
-  page = 1,
-  limit = 20,
-): Promise<StockMovementsPage> {
+export async function fetchStockMovements(page = 1, limit = 20): Promise<StockMovementsPage> {
   const result = await apiFetch<StockMovementsPage>(
     `/api/v1/stock/movements?page=${page}&limit=${limit}`,
   );
@@ -32,12 +29,10 @@ export async function fetchStockMovements(
  * The backend has no product filter, so callers filter the result themselves.
  * Capped at maxPages to avoid unbounded requests on large ledgers.
  */
-export async function fetchAllStockMovements(
-  maxPages = 10,
-): Promise<StockMovement[]> {
+export async function fetchAllStockMovements(maxPages = 10): Promise<StockMovement[]> {
   const all: StockMovement[] = [];
   let page = 1;
-  let total = 0;
+  let total: number;
 
   do {
     const result = await fetchStockMovements(page, 100);
@@ -53,12 +48,8 @@ export async function fetchAllStockMovements(
  * Fetch a single stock movement from GET /api/v1/stock/movements/:id
  * The id must be a UUID; the backend returns 404 when not found.
  */
-export async function fetchStockMovementById(
-  id: string,
-): Promise<StockMovement | null> {
-  const result = await apiFetch<StockMovement>(
-    `/api/v1/stock/movements/${id}`,
-  );
+export async function fetchStockMovementById(id: string): Promise<StockMovement | null> {
+  const result = await apiFetch<StockMovement>(`/api/v1/stock/movements/${id}`);
   return result ?? null;
 }
 
