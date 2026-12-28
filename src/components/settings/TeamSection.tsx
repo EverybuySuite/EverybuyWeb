@@ -1,10 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  deleteStaffInvitation,
-  fetchStaff,
-  fetchStaffInvitations,
-  updateStaff,
-} from '../../lib/api/staff';
+import * as staffApi from '../../lib/api/staff';
 import { ApiError } from '../../lib/api/client';
 import {
   invitationStatusLabel,
@@ -32,6 +28,8 @@ interface TeamSectionProps {
 }
 
 export function TeamSection({ currentUserId }: TeamSectionProps) {
+  const { deleteStaffInvitation, fetchStaff, fetchStaffInvitations, updateStaff } =
+    useBusinessApi(staffApi);
   const [members, setMembers] = useState<StaffMember[]>([]);
   const [teamState, setTeamState] = useState<LoadState>('loading');
   const [teamError, setTeamError] = useState<string | null>(null);
@@ -103,7 +101,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchStaff, fetchStaffInvitations]);
 
   const retry = useCallback(() => {
     setReloadKey((key) => key + 1);
@@ -128,7 +126,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
     try {
       const updated = await updateStaff(member.staffId, { role });
       applyUpdated(updated);
-      setNotice(`${member.name} is now ${role === 'Owner' ? 'an owner' : 'staff'}.`);
+      setNotice(`${member.name} is now ${role === 'owner' ? 'an owner' : 'staff'}.`);
       setEditingMemberId(null);
     } catch (err: unknown) {
       setRowError(
@@ -420,18 +418,20 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
                                 id={`role-${member.staffId}`}
                                 label={`Role for ${member.name}`}
                                 value={member.role}
-                                disabled={busy}
+                                disabled={busy || member.role === 'owner'}
                                 onChange={(value) => void changeRole(member, value as StaffRole)}
                                 options={[
-                                  { value: 'Staff', label: 'Staff' },
-                                  { value: 'Owner', label: 'Owner' },
+                                  { value: 'staff', label: 'staff' },
+                                  { value: 'manager', label: 'Manager' },
+                                  { value: 'admin', label: 'Admin' },
                                 ]}
                                 className="w-[130px] shrink-0"
                               />
                               <button
                                 type="button"
                                 onClick={() => void toggleActive(member)}
-                                disabled={busy}
+                                title="Membership suspension is unavailable"
+                                disabled
                                 className="h-9 px-2 rounded-[6px] text-xs font-semibold text-[color:var(--color-muted)] hover:bg-[color:var(--color-subtle)] disabled:opacity-60"
                               >
                                 {busy ? 'Saving…' : member.active ? 'Deactivate' : 'Reactivate'}
@@ -502,18 +502,20 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
                               id={`role-m-${member.staffId}`}
                               label={`Role for ${member.name}`}
                               value={member.role}
-                              disabled={busy}
+                              disabled={busy || member.role === 'owner'}
                               onChange={(value) => void changeRole(member, value as StaffRole)}
                               options={[
-                                { value: 'Staff', label: 'Staff' },
-                                { value: 'Owner', label: 'Owner' },
+                                { value: 'staff', label: 'staff' },
+                                { value: 'manager', label: 'Manager' },
+                                { value: 'admin', label: 'Admin' },
                               ]}
                               className="w-[130px] shrink-0"
                             />
                             <button
                               type="button"
                               onClick={() => void toggleActive(member)}
-                              disabled={busy}
+                              title="Membership suspension is unavailable"
+                              disabled
                               className="h-11 rounded-[6px] px-2 text-xs font-semibold text-[color:var(--color-muted)] hover:bg-[color:var(--color-subtle)] disabled:opacity-60 sm:h-9"
                             >
                               {busy ? 'Saving…' : member.active ? 'Deactivate' : 'Reactivate'}
@@ -612,7 +614,7 @@ function RoleBadge({ role }: { role: StaffRole }) {
   return (
     <span
       className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-semibold ${
-        role === 'Owner'
+        role === 'owner'
           ? 'bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-ink)]'
           : 'bg-[color:var(--color-subtle)] text-[color:var(--color-muted)]'
       }`}

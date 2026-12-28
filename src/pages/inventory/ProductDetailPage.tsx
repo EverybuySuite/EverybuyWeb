@@ -1,7 +1,8 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { fetchProductById, fetchCategories, fetchBrands } from '../../lib/api/products';
-import { fetchAllStockMovements } from '../../lib/api/stock';
+import * as productsApi from '../../lib/api/products';
+import * as stockApi from '../../lib/api/stock';
 import { ApiError } from '../../lib/api/client';
 import { useAuth } from '../../app/auth/auth-context';
 import { formatNaira, formatMovementDate, formatMovementLabel } from '../../lib/utils/format';
@@ -30,6 +31,8 @@ function movementReference(m: StockMovement): string {
 }
 
 export function ProductDetailPage() {
+  const { fetchProductById, fetchCategories, fetchBrands } = useBusinessApi(productsApi);
+  const { fetchAllStockMovements } = useBusinessApi(stockApi);
   const { id } = useParams<{ id: string }>();
   const { isOwner } = useAuth();
 
@@ -110,7 +113,7 @@ export function ProductDetailPage() {
     return () => {
       ignore = true;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, fetchAllStockMovements, fetchBrands, fetchCategories, fetchProductById]);
 
   const handleRetry = useCallback(() => {
     setLoading(true);

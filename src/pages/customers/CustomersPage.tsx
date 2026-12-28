@@ -1,6 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchCustomers } from '../../lib/api/customers';
+import * as customersApi from '../../lib/api/customers';
 import { ApiError } from '../../lib/api/client';
 import { formatNaira, formatShortDate } from '../../lib/utils/format';
 import { matchesSearch } from '../../lib/utils/search';
@@ -26,6 +27,7 @@ const STATUS_FILTERS: { label: string; value: StatusFilter }[] = [
 ];
 
 export function CustomersPage() {
+  const { fetchCustomers } = useBusinessApi(customersApi);
   const [customers, setCustomers] = useState<CustomerListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ message: string; status?: number } | null>(null);
@@ -63,7 +65,7 @@ export function CustomersPage() {
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchCustomers]);
 
   const retry = useCallback(() => {
     setLoading(true);

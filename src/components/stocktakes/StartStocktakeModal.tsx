@@ -1,5 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useId, useState } from 'react';
-import { createStockTake } from '../../lib/api/stockTakes';
+import * as stockTakesApi from '../../lib/api/stockTakes';
 import { describeStockTakeError } from '../../lib/stocktakes';
 import { AlertCircleIcon, XIcon } from '../ui/Icons';
 
@@ -16,6 +17,7 @@ const MAX_NAME_LENGTH = 100;
  * today's stock rather than asking for products.
  */
 export function StartStocktakeModal({ onClose, onCreated }: StartStocktakeModalProps) {
+  const { createStockTake } = useBusinessApi(stockTakesApi);
   const titleId = useId();
   const inputId = useId();
   const [name, setName] = useState('');

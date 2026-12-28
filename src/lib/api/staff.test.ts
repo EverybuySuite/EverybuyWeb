@@ -34,35 +34,39 @@ describe('staff invitation API', () => {
       expiresAt: '2026-10-31T12:00:00.000Z',
     });
 
-    await inviteStaff({ name: 'Ada Obi', email: 'ada@example.com' });
+    await inviteStaff('business-a', { name: 'Ada Obi', email: 'ada@example.com' });
 
-    expect(request()?.url).toBe('http://localhost:3000/api/v1/staff/invite');
+    expect(request()?.url).toBe('http://localhost:3000/api/v1/auth/organization/invite-member');
     expect(request()?.init?.method).toBe('POST');
     expect(JSON.parse(String(request()?.init?.body))).toEqual({
-      name: 'Ada Obi',
+      organizationId: 'business-a',
       email: 'ada@example.com',
+      role: 'staff',
+      resend: true,
     });
   });
 
-  test('normalises the single-row invitation response', async () => {
-    mockJson({
-      id: 'invite-1',
-      name: 'Ada Obi',
-      email: 'ada@example.com',
-      status: 'pending',
-      createdBy: 'owner-1',
-      expiresAt: '2026-10-31T12:00:00.000Z',
-      acceptedAt: null,
-      createdAt: '2026-10-30T12:00:00.000Z',
-    });
+  test('normalises organization invitations', async () => {
+    mockJson([
+      {
+        id: 'invite-1',
+        name: 'Ada Obi',
+        email: 'ada@example.com',
+        status: 'pending',
+        createdBy: 'owner-1',
+        expiresAt: '2026-10-31T12:00:00.000Z',
+        acceptedAt: null,
+        createdAt: '2026-10-30T12:00:00.000Z',
+      },
+    ]);
 
-    const result = await fetchStaffInvitations();
+    const result = await fetchStaffInvitations('business-a');
     expect(result).toHaveLength(1);
     expect(result[0]?.id).toBe('invite-1');
   });
 
   test('returns an empty list when the backend has no invitation', async () => {
-    mockJson(null);
-    await expect(fetchStaffInvitations()).resolves.toEqual([]);
+    mockJson([]);
+    await expect(fetchStaffInvitations('business-a')).resolves.toEqual([]);
   });
 });

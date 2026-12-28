@@ -1,11 +1,12 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../../types/product';
 import type { Customer, CustomerListItem } from '../../types/customer';
 import type { PaymentMethod, SaleUnit, CreateSaleResult } from '../../types/sale';
-import { fetchProducts } from '../../lib/api/products';
-import { fetchCustomers } from '../../lib/api/customers';
-import { createSale } from '../../lib/api/sales';
+import * as productsApi from '../../lib/api/products';
+import * as customersApi from '../../lib/api/customers';
+import * as salesApi from '../../lib/api/sales';
 import { toKobo, fromKobo } from '../../lib/utils/money';
 import { formatNaira } from '../../lib/utils/format';
 import { matchesSearch } from '../../lib/utils/search';
@@ -51,6 +52,9 @@ function unitLabel(unit: SaleUnit): string {
 }
 
 export function RecordSalePage() {
+  const { fetchCustomers } = useBusinessApi(customersApi);
+  const { fetchProducts } = useBusinessApi(productsApi);
+  const { createSale } = useBusinessApi(salesApi);
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<CustomerListItem[]>([]);
   const [loadingData, setLoadingData] = useState<boolean>(true);
@@ -97,7 +101,7 @@ export function RecordSalePage() {
     } catch {
       // Keep the current list; cash sales do not require customer data.
     }
-  }, []);
+  }, [fetchCustomers]);
 
   useEffect(() => {
     let ignore = false;
@@ -137,7 +141,7 @@ export function RecordSalePage() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [fetchCustomers, fetchProducts]);
 
   const productMap = useMemo(() => {
     const map = new Map<string, Product>();

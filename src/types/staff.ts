@@ -1,5 +1,5 @@
 // Legacy TeamSection types pending the W-07 and W-11 migration.
-export type StaffRole = 'Owner' | 'Staff';
+export type StaffRole = 'owner' | 'admin' | 'manager' | 'staff';
 
 export interface StaffMember {
   staffId: string;

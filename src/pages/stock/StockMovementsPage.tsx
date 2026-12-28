@@ -1,9 +1,10 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import type { StockMovement } from '../../types/stock';
 import type { Product } from '../../types/product';
-import { fetchAllStockMovements } from '../../lib/api/stock';
-import { fetchProducts } from '../../lib/api/products';
+import * as stockApi from '../../lib/api/stock';
+import * as productsApi from '../../lib/api/products';
 import { StockAdjustmentModal } from '../../components/stock/StockAdjustmentModal';
 import { SheetSelect } from '../../components/ui/SheetSelect';
 import { formatMovementDate, formatMovementLabel } from '../../lib/utils/format';
@@ -19,6 +20,8 @@ import {
 import type { ApiError } from '../../lib/api/client';
 
 export function StockMovementsPage() {
+  const { fetchProducts } = useBusinessApi(productsApi);
+  const { fetchAllStockMovements } = useBusinessApi(stockApi);
   const [searchParams, setSearchParams] = useSearchParams();
   const filterProductId = searchParams.get('productId') || '';
 
@@ -76,7 +79,7 @@ export function StockMovementsPage() {
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchAllStockMovements, fetchProducts]);
 
   const handleRetry = useCallback(() => {
     setLoading(true);

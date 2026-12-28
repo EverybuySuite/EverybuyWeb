@@ -1,6 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { fetchCustomer, updateCustomer } from '../../lib/api/customers';
+import * as customersApi from '../../lib/api/customers';
 import { ApiError } from '../../lib/api/client';
 import { CustomerStatusBadge } from '../../components/customers/CustomerStatusBadge';
 import { AlertCircleIcon, RefreshCwIcon } from '../../components/ui/Icons';
@@ -12,6 +13,7 @@ type LoadState =
   | { status: 'error'; message: string; code?: number };
 
 export function CustomerEditPage() {
+  const { fetchCustomer, updateCustomer } = useBusinessApi(customersApi);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -67,7 +69,7 @@ export function CustomerEditPage() {
     return () => {
       ignore = true;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, fetchCustomer]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

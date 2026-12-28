@@ -71,8 +71,8 @@ export default function BusinessesPage() {
                 disabled={busy}
                 key={b.id}
                 className="w-full flex justify-between gap-3 p-3 border border-[color:var(--color-border)] rounded-lg hover:bg-[color:var(--color-subtle)]"
-                onClick={() => {
-                  selectBusiness(b.id);
+                onClick={async () => {
+                  await selectBusiness(b.id);
                   void navigate('/inventory', { replace: true });
                 }}
               >

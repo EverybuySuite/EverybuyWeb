@@ -1,7 +1,8 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { StockTake } from '../../types/stocktake';
-import { fetchStockTakes } from '../../lib/api/stockTakes';
+import * as stockTakesApi from '../../lib/api/stockTakes';
 import { describeStockTakeError, STOCK_TAKE_PAGE_SIZE } from '../../lib/stocktakes';
 import { formatShortDate } from '../../lib/utils/format';
 import { StockTakeStatusBadge } from '../../components/stocktakes/StockTakeStatusBadge';
@@ -15,6 +16,7 @@ import {
 } from '../../components/ui/Icons';
 
 export function StockTakesPage() {
+  const { fetchStockTakes } = useBusinessApi(stockTakesApi);
   const navigate = useNavigate();
   const [stockTakes, setStockTakes] = useState<StockTake[]>([]);
   const [page, setPage] = useState(1);
@@ -49,7 +51,7 @@ export function StockTakesPage() {
     return () => {
       ignore = true;
     };
-  }, [page, reloadKey]);
+  }, [page, reloadKey, fetchStockTakes]);
 
   const handleRetry = useCallback(() => {
     setReloadKey((key) => key + 1);

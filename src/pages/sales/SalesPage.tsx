@@ -1,6 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { fetchSales, fetchSalesSummary } from '../../lib/api/sales';
+import * as salesApi from '../../lib/api/sales';
 import { ApiError } from '../../lib/api/client';
 import { formatMovementDate, formatNaira } from '../../lib/utils/format';
 import { SheetSelect } from '../../components/ui/SheetSelect';
@@ -39,6 +40,7 @@ const EMPTY_FILTERS: AppliedFilters = {
 };
 
 export function SalesPage() {
+  const { fetchSales, fetchSalesSummary } = useBusinessApi(salesApi);
   const [searchParams, setSearchParams] = useSearchParams();
   const customerId = searchParams.get('customerId') ?? '';
 
@@ -120,7 +122,7 @@ export function SalesPage() {
     return () => {
       ignore = true;
     };
-  }, [buildFilters, page, reloadKey, filters.from, filters.to]);
+  }, [buildFilters, page, reloadKey, filters.from, filters.to, fetchSales, fetchSalesSummary]);
 
   const hasActiveFilters = useMemo(
     () => Boolean(filters.q || filters.from || filters.to || filters.paymentStatus || customerId),

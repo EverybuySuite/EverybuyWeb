@@ -1,6 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { fetchCustomerStatement } from '../../lib/api/customers';
+import * as customersApi from '../../lib/api/customers';
 import { ApiError } from '../../lib/api/client';
 import { formatMovementDate, formatNaira, formatShortDate } from '../../lib/utils/format';
 import { toKobo } from '../../lib/utils/money';
@@ -28,6 +29,7 @@ interface RepaymentSuccess {
 }
 
 export function CustomerDetailPage() {
+  const { fetchCustomerStatement } = useBusinessApi(customersApi);
   const { id } = useParams<{ id: string }>();
   const [statement, setStatement] = useState<CustomerStatement | null>(null);
   const [loading, setLoading] = useState(!id);
@@ -66,7 +68,7 @@ export function CustomerDetailPage() {
     return () => {
       ignore = true;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, fetchCustomerStatement]);
 
   const retry = useCallback(() => {
     setLoading(true);

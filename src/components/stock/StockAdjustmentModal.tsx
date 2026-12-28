@@ -1,7 +1,8 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../../types/product';
-import { createStockAdjustment } from '../../lib/api/stock';
+import * as stockApi from '../../lib/api/stock';
 import type { UpdatedProductStock } from '../../types/stock';
 import { ApiError } from '../../lib/api/client';
 import { AlertCircleIcon, XIcon } from '../ui/Icons';
@@ -18,6 +19,7 @@ type AdjustmentSign = 'Add' | 'Sub';
 const MAX_QUANTITY = 1_000_000;
 
 export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjustmentModalProps) {
+  const { createStockAdjustment } = useBusinessApi(stockApi);
   const [quantity, setQuantity] = useState<string>('');
   const [sign, setSign] = useState<AdjustmentSign>('Add');
   const [note, setNote] = useState<string>('');

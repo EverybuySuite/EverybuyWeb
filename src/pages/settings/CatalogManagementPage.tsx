@@ -1,13 +1,8 @@
+import { useCallback } from 'react';
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError } from '../../lib/api/client';
-import {
-  createBrand,
-  createCategory,
-  fetchBrands,
-  fetchCategories,
-  setBrandActive,
-  setCategoryActive,
-} from '../../lib/api/products';
+import * as productsApi from '../../lib/api/products';
 import type { Brand, Category } from '../../types/product';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
@@ -15,6 +10,14 @@ type CatalogTab = 'categories' | 'brands';
 type CatalogRecord = Category | Brand;
 
 export function CatalogManagementPage() {
+  const {
+    createBrand,
+    createCategory,
+    fetchBrands,
+    fetchCategories,
+    setBrandActive,
+    setCategoryActive,
+  } = useBusinessApi(productsApi);
   const [tab, setTab] = useState<CatalogTab>('categories');
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -28,21 +31,24 @@ export function CatalogManagementPage() {
   const [pendingBusy, setPendingBusy] = useState(false);
   const inputId = useId();
 
-  async function load(initial = false) {
-    if (!initial) {
-      setLoading(true);
-      setLoadError(null);
-    }
-    try {
-      const [categoryRows, brandRows] = await Promise.all([fetchCategories(), fetchBrands()]);
-      setCategories(categoryRows);
-      setBrands(brandRows);
-    } catch (cause: unknown) {
-      setLoadError(toMessage(cause, 'Unable to load categories and brands.'));
-    } finally {
-      setLoading(false);
-    }
-  }
+  const load = useCallback(
+    async (initial = false) => {
+      if (!initial) {
+        setLoading(true);
+        setLoadError(null);
+      }
+      try {
+        const [categoryRows, brandRows] = await Promise.all([fetchCategories(), fetchBrands()]);
+        setCategories(categoryRows);
+        setBrands(brandRows);
+      } catch (cause: unknown) {
+        setLoadError(toMessage(cause, 'Unable to load categories and brands.'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [fetchCategories, fetchBrands],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +59,7 @@ export function CatalogManagementPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [load]);
 
   const records = tab === 'categories' ? categories : brands;
   const title = tab === 'categories' ? 'category' : 'brand';

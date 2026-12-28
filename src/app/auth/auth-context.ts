@@ -16,7 +16,7 @@ export interface AuthContextValue {
   businesses: Business[];
   businessId: string | null;
   activeBusiness: Business | null;
-  selectBusiness: (id: string) => void;
+  selectBusiness: (id: string) => Promise<void>;
   isOwner: boolean;
   roleResolved: boolean;
   refreshMe: (preferred?: string) => Promise<boolean>;

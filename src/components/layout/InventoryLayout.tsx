@@ -18,7 +18,7 @@ import { AppHeader } from './AppHeader';
 import { DesktopSidebar } from './DesktopSidebar';
 
 export function InventoryLayout() {
-  const { user } = useAuth();
+  const { user, businessId } = useAuth();
   const { signingOut, signOutError, clearSignOutError, signOut } = useSignOut();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
@@ -64,7 +64,7 @@ export function InventoryLayout() {
         {/* Workspace Content. The bottom padding clears the fixed tab bar so
             the last field on a long screen is never hidden behind it. */}
         <main className="flex-1 min-w-0 px-4 sm:px-5 pt-5 sm:pt-6 lg:px-12 lg:pt-8 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8">
-          <Outlet />
+          <Outlet key={businessId} />
         </main>
       </div>
 

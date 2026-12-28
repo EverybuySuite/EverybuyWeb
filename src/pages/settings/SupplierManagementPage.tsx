@@ -1,10 +1,13 @@
+import { useCallback } from 'react';
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ApiError } from '../../lib/api/client';
-import { createSupplier, fetchSuppliers, updateSupplier } from '../../lib/api/stock';
+import * as stockApi from '../../lib/api/stock';
 import type { Supplier } from '../../types/stock';
 
 export function SupplierManagementPage() {
+  const { createSupplier, fetchSuppliers, updateSupplier } = useBusinessApi(stockApi);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -16,7 +19,7 @@ export function SupplierManagementPage() {
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
@@ -26,7 +29,7 @@ export function SupplierManagementPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [fetchSuppliers]);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +37,7 @@ export function SupplierManagementPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [load]);
 
   function startEdit(supplier: Supplier) {
     setEditing(supplier);

@@ -1,7 +1,7 @@
 # progress.md — Everybuy Web Multi-Tenant SaaS Migration Tracker
 **Last Updated:** 2026-12-28
-**Active Phase:** Phase 2 — API Choke Point, Business Switcher & Cache Isolation
-**Next Recommended Task:** W-07
+**Active Phase:** Phase 3 — Settings Split, Team/Roles UI & End-to-End Verification
+**Next Recommended Task:** W-10
 **Dependency Gate:** Backend S-23 completed and frozen contract verified.
 
 --------------------------------------------------------------------------------
@@ -18,10 +18,10 @@
 
 #### Summary Snapshot
 *   **Total Planned Tasks:** 12
-*   **Completed:** 6
+*   **Completed:** 9
 *   **Working:** 0
 *   **Blocked:** 0
-*   **Not Started:** 6
+*   **Not Started:** 3
 *(Keep these counts accurate whenever you change a task's status.)*
 
 --------------------------------------------------------------------------------
@@ -47,9 +47,9 @@
 #### Phase 2 — API Choke Point, Business Switcher & Cache Isolation
 | ID | Feature / Task | Depends On | Status | Acceptance Criteria | Notes / Blockers |
 | -- | -------------- | ---------- | ------ | ------------------- | ---------------- |
-| W-07 | Centralize `:businessId` prefix in `src/lib/api/client.ts` & align all API modules | W-05 | not started | Inject active `:businessId` prefix (`/api/v1/businesses/:businessId/...`) once in `src/lib/api/client.ts`. Update `audit.ts`, `customers.ts`, `expenses.ts`, `products.ts`, `reports.ts`, `sales.ts`, `shop.ts`, `staff.ts`, `stock.ts`, and `stockTakes.ts` to match finalized `docs/API_CONTRACT.md`. Keep `auth.ts`, `me.ts`, and `passkeys.ts` strictly global. | — |
-| W-08 | Add persistent business switcher to layout shell | W-06, W-07 | not started | Display active business name and switcher in `AppHeader.tsx` / `DesktopSidebar.tsx` / `InventoryLayout.tsx` (matching existing Manrope/Inter + light/dark design tokens) with 'Create business' action respecting the 2-owned-business cap. | — |
-| W-09 | Isolate TanStack Query cache on business switch & sign-out | W-07, W-08 | not started | Include `businessId` in **every** business-scoped query key across all pages. On business switch: cancel in-flight requests and remove previous-business queries so zero Business A data flashes in Business B. On sign-out (`useSignOut.ts`): call `queryClient.clear()` and clear stored `businessId`. | — |
+| W-07 | Centralize `:businessId` prefix in `src/lib/api/client.ts` & align all API modules | W-05 | completed | Inject active `:businessId` prefix (`/api/v1/businesses/:businessId/...`) once in `src/lib/api/client.ts`. Update `audit.ts`, `customers.ts`, `expenses.ts`, `products.ts`, `reports.ts`, `sales.ts`, `shop.ts`, `staff.ts`, `stock.ts`, and `stockTakes.ts` to match finalized `docs/API_CONTRACT.md`. Keep `auth.ts`, `me.ts`, and `passkeys.ts` strictly global. | Explicit business ID arguments and central businessFetch routing; organization member/invitation APIs replace retired staff routes. All checks pass. |
+| W-08 | Add persistent business switcher to layout shell | W-06, W-07 | completed | Display active business name and switcher in `AppHeader.tsx` / `DesktopSidebar.tsx` / `InventoryLayout.tsx` (matching existing Manrope/Inter + light/dark design tokens) with 'Create business' action respecting the 2-owned-business cap. | Shared responsive SheetSelect shows the active business and capped Create business action. Switching resets business route state. |
+| W-09 | Isolate TanStack Query cache on business switch & sign-out | W-07, W-08 | completed | Include `businessId` in **every** business-scoped query key across all pages. On business switch: cancel in-flight requests and remove previous-business queries so zero Business A data flashes in Business B. On sign-out (`useSignOut.ts`): call `queryClient.clear()` and clear stored `businessId`. | TanStack Query reads use business-prefixed keys. Switch cancels reads/writes and evicts business queries before selection; sign-out clears the entire cache and tab storage. Delayed-response regression tests pass. |
 
 --------------------------------------------------------------------------------
 
@@ -65,7 +65,7 @@
 #### Blockers Log
 | Date | Task ID | Issue / Blocker | Needed Decision / Action | Resolution Status |
 | ---- | ------- | --------------- | ------------------------ | ----------------- |
-| — | — | None yet. | — | — |
+| 2026-12-28 | W-07–W-09 | Registry installation failed with DNSResolveFailed. | Installed cached TanStack Query 5.104.1 using checked-in local package archives and lockfile. | Resolved; all checks pass. |
 
 --------------------------------------------------------------------------------
 

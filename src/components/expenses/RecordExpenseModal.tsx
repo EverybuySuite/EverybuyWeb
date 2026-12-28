@@ -1,5 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useRef, useState } from 'react';
-import { createExpense } from '../../lib/api/expenses';
+import * as expensesApi from '../../lib/api/expenses';
 import { ApiError } from '../../lib/api/client';
 import { formatNaira } from '../../lib/utils/format';
 import { AlertCircleIcon, XIcon } from '../ui/Icons';
@@ -34,6 +35,7 @@ const SUGGESTED_CATEGORIES = [
  * never retries on its own.
  */
 export function RecordExpenseModal({ onClose, onRecorded }: RecordExpenseModalProps) {
+  const { createExpense } = useBusinessApi(expensesApi);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');

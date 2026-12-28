@@ -1,5 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useState } from 'react';
-import { fetchShopSettings, updateShopSettings } from '../../lib/api/shop';
+import * as shopApi from '../../lib/api/shop';
 import { ApiError } from '../../lib/api/client';
 import type { ShopSettings } from '../../types/shop';
 import { AlertCircleIcon, RefreshCwIcon } from '../ui/Icons';
@@ -38,6 +39,7 @@ function toForm(settings: ShopSettings): FormState {
  * as a limitation instead of pretending the values were saved.
  */
 export function ShopSettingsSection({ canEdit }: { canEdit: boolean }) {
+  const { fetchShopSettings, updateShopSettings } = useBusinessApi(shopApi);
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [form, setForm] = useState<FormState>({
@@ -84,7 +86,7 @@ export function ShopSettingsSection({ canEdit }: { canEdit: boolean }) {
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchShopSettings]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 

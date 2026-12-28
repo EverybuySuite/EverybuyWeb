@@ -1,12 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useState, useEffect, useId, type FormEvent } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import {
-  fetchProductById,
-  fetchCategories,
-  fetchBrands,
-  createProduct,
-  updateProduct,
-} from '../../lib/api/products';
+import * as productsApi from '../../lib/api/products';
 import { ApiError } from '../../lib/api/client';
 import { AlertCircleIcon } from '../../components/ui/Icons';
 import { SheetSelect } from '../../components/ui/SheetSelect';
@@ -15,6 +10,8 @@ import type { Category, Brand, PackName } from '../../types/product';
 const PACK_NAMES: PackName[] = ['Small Pack', 'Twin Pack', 'Jumbo Pack', 'Wipes', 'Pad', 'Tissue'];
 
 export function ProductSetupPage() {
+  const { fetchProductById, fetchCategories, fetchBrands, createProduct, updateProduct } =
+    useBusinessApi(productsApi);
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
@@ -123,7 +120,7 @@ export function ProductSetupPage() {
     return () => {
       ignore = true;
     };
-  }, [id, isEdit]);
+  }, [id, isEdit, fetchBrands, fetchCategories, fetchProductById]);
 
   const validate = (): boolean => {
     const errors: Record<string, string> = {};

@@ -1,4 +1,4 @@
-import { apiFetch } from './client';
+import { businessFetch } from './client';
 import type {
   StockMovement,
   StockMovementsPage,
@@ -9,11 +9,16 @@ import type {
 } from '../../types/stock';
 
 /**
- * Fetch a page of stock movements from GET /api/v1/stock/movements
+ * Fetch a page of stock movements from GET /api/v1/businesses/:businessId/stock/movements
  * Backend defaults: page 1, limit 20 (max 100), ordered newest first.
  */
-export async function fetchStockMovements(page = 1, limit = 20): Promise<StockMovementsPage> {
-  const result = await apiFetch<StockMovementsPage>(
+export async function fetchStockMovements(
+  businessId: string,
+  page = 1,
+  limit = 20,
+): Promise<StockMovementsPage> {
+  const result = await businessFetch<StockMovementsPage>(
+    businessId,
     `/api/v1/stock/movements?page=${page}&limit=${limit}`,
   );
   return {
@@ -29,13 +34,16 @@ export async function fetchStockMovements(page = 1, limit = 20): Promise<StockMo
  * The backend has no product filter, so callers filter the result themselves.
  * Capped at maxPages to avoid unbounded requests on large ledgers.
  */
-export async function fetchAllStockMovements(maxPages = 10): Promise<StockMovement[]> {
+export async function fetchAllStockMovements(
+  businessId: string,
+  maxPages = 10,
+): Promise<StockMovement[]> {
   const all: StockMovement[] = [];
   let page = 1;
   let total: number;
 
   do {
-    const result = await fetchStockMovements(page, 100);
+    const result = await fetchStockMovements(businessId, page, 100);
     all.push(...result.data);
     total = result.total;
     page += 1;
@@ -45,55 +53,63 @@ export async function fetchAllStockMovements(maxPages = 10): Promise<StockMoveme
 }
 
 /**
- * Fetch a single stock movement from GET /api/v1/stock/movements/:id
+ * Fetch a single stock movement from GET /api/v1/businesses/:businessId/stock/movements/:id
  * The id must be a UUID; the backend returns 404 when not found.
  */
-export async function fetchStockMovementById(id: string): Promise<StockMovement | null> {
-  const result = await apiFetch<StockMovement>(`/api/v1/stock/movements/${id}`);
+export async function fetchStockMovementById(
+  businessId: string,
+  id: string,
+): Promise<StockMovement | null> {
+  const result = await businessFetch<StockMovement>(businessId, `/api/v1/stock/movements/${id}`);
   return result ?? null;
 }
 
 /**
- * Record a stock addition (e.g. stock receipt) via POST /api/v1/stock/additions
- * Guarded by StaffGuard (staff / owner).
+ * Record a stock addition (e.g. stock receipt) via POST /api/v1/businesses/:businessId/stock/additions
+ * Guarded by business permission guard (staff / owner).
  * `requestId` must be a fresh UUID per logical submission; the backend replays
  * the original result if the same requestId is retried, preventing duplicates.
  */
 export async function createStockAddition(
+  businessId: string,
   input: CreateStockAdditionInput,
 ): Promise<StockMutationResult> {
-  return await apiFetch<StockMutationResult>('/api/v1/stock/additions', {
+  return await businessFetch<StockMutationResult>(businessId, '/api/v1/stock/additions', {
     method: 'POST',
     body: JSON.stringify(input),
   });
 }
 
 /**
- * Record a stock adjustment via POST /api/v1/stock/adjustments
- * Guarded by OwnerGuard (owner only).
+ * Record a stock adjustment via POST /api/v1/businesses/:businessId/stock/adjustments
+ * Guarded by business permission guard (owner only).
  * `requestId` works the same idempotency way as additions.
  */
 export async function createStockAdjustment(
+  businessId: string,
   input: CreateStockAdjustmentInput,
 ): Promise<StockMutationResult> {
-  return await apiFetch<StockMutationResult>('/api/v1/stock/adjustments', {
+  return await businessFetch<StockMutationResult>(businessId, '/api/v1/stock/adjustments', {
     method: 'POST',
     body: JSON.stringify(input),
   });
 }
 
 /**
- * Fetch all suppliers from GET /api/v1/suppliers
- * Guarded by StaffGuard
+ * Fetch all suppliers from GET /api/v1/businesses/:businessId/suppliers
+ * Guarded by business permission guard
  */
-export async function fetchSuppliers(): Promise<Supplier[]> {
-  const result = await apiFetch<Supplier[]>('/api/v1/suppliers');
+export async function fetchSuppliers(businessId: string): Promise<Supplier[]> {
+  const result = await businessFetch<Supplier[]>(businessId, '/api/v1/suppliers');
   return Array.isArray(result) ? result : [];
 }
 
-/** Add a supplier through the OwnerGuard-protected supplier endpoint. */
-export async function createSupplier(input: { name: string; phone?: string }): Promise<Supplier> {
-  const rows = await apiFetch<Supplier[]>('/api/v1/suppliers/add', {
+/** Add a supplier through the business permission guard-protected supplier endpoint. */
+export async function createSupplier(
+  businessId: string,
+  input: { name: string; phone?: string },
+): Promise<Supplier> {
+  const rows = await businessFetch<Supplier[]>(businessId, '/api/v1/suppliers/add', {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -102,12 +118,13 @@ export async function createSupplier(input: { name: string; phone?: string }): P
   return supplier;
 }
 
-/** Update only supplied fields through the OwnerGuard-protected endpoint. */
+/** Update only supplied fields through the business permission guard-protected endpoint. */
 export async function updateSupplier(
+  businessId: string,
   id: number,
   input: Partial<Pick<Supplier, 'name' | 'phone' | 'active'>>,
 ): Promise<Supplier> {
-  const rows = await apiFetch<Supplier[]>(`/api/v1/suppliers/update/${id}`, {
+  const rows = await businessFetch<Supplier[]>(businessId, `/api/v1/suppliers/update/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(input),
   });

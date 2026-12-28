@@ -1,3 +1,12 @@
+# 2026-12-28 — W-07 through W-09 · Business requests, switching and cache isolation
+
+- Centralized operational URL prefixing in `businessFetch`, with explicit business IDs bound from each mounted view. Products, catalog, customers, expenses, reports, sales, settings, stock, stocktakes and audit use tenant paths. Authentication, account profile and passkeys remain global.
+- Replaced retired staff endpoints with Better Auth organization member/invitation calls and explicit organization IDs. Removed direct password-based staff creation in favor of invitations. Unsupported membership suspension controls are disabled; complete team and ownership controls remain W-11.
+- Added the shared business switcher to the mobile header and desktop sidebar, showing the active name and a Create business action subject to the two-owned-business cap. Selection waits for cancellation and eviction before publishing the next business; keyed route boundaries reset page/form state.
+- Added TanStack Query 5.104.1 with business-prefixed keys for every operational read, including organization queries. Switching aborts operational reads/writes and removes business queries. Sign-out and expired sessions clear the entire query cache and the user's tab-local selection. Bound callbacks reject calls after their view unmounts.
+- Registry DNS was unavailable. The two locally cached TanStack packages, including licenses, are stored as local archives in `vendor/` and locked for reproducible installation. Existing dependencies were not upgraded.
+- Verified `bun check`, `bun lint`, `bun fmt --check`, `bun test` (126 tests), `vite build`, and `git diff --check` with zero errors/warnings. New tests cover distinct business keys, missing selection, global route exclusion, delayed read/write cancellation, eviction and pagination scoping. Live multi-tab/browser verification remains W-12.
+
 # 2026-12-28 — W-04 through W-06 · Registration and business onboarding
 
 - Added public registration at `/signup` and a sign-in link to it. Both verification resend paths wait for a confirmed Better Auth POST and display failures. Invalid or expired verification callbacks offer a way to request another link.

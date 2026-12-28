@@ -1,5 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchExpenses } from '../../lib/api/expenses';
+import * as expensesApi from '../../lib/api/expenses';
 import { ApiError } from '../../lib/api/client';
 import {
   currentLagosMonth,
@@ -23,6 +24,7 @@ import {
 import type { Expense } from '../../types/expense';
 
 export function ExpensesPage() {
+  const { fetchExpenses } = useBusinessApi(expensesApi);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ message: string; status?: number } | null>(null);
@@ -59,7 +61,7 @@ export function ExpensesPage() {
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchExpenses]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 

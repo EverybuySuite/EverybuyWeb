@@ -1,6 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useRef, useState } from 'react';
 import type { RecordRepaymentResult, StatementSale } from '../../types/customer';
-import { recordRepayment } from '../../lib/api/customers';
+import * as customersApi from '../../lib/api/customers';
 import { ApiError } from '../../lib/api/client';
 import { formatNaira, formatShortDate, trimMoney } from '../../lib/utils/format';
 import { fromKobo, toKobo } from '../../lib/utils/money';
@@ -28,6 +29,7 @@ export function RecordRepaymentModal({
   onClose,
   onRecorded,
 }: RecordRepaymentModalProps) {
+  const { recordRepayment } = useBusinessApi(customersApi);
   const [saleId, setSaleId] = useState(() => {
     if (initialSaleId && sales.some((sale) => sale.id === initialSaleId)) {
       return initialSaleId;

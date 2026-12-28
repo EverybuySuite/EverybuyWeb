@@ -1,6 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchProducts, fetchCategories, fetchBrands } from '../../lib/api/products';
+import * as productsApi from '../../lib/api/products';
 import { ApiError } from '../../lib/api/client';
 import { useAuth } from '../../app/auth/auth-context';
 import { formatNaira, getStockStatus } from '../../lib/utils/format';
@@ -25,6 +26,7 @@ const PACK_NAME_TABS: { label: string; value: PackName | 'ALL' }[] = [
 ];
 
 export function InventoryPage() {
+  const { fetchProducts, fetchCategories, fetchBrands } = useBusinessApi(productsApi);
   const { isOwner } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -88,7 +90,7 @@ export function InventoryPage() {
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchBrands, fetchCategories, fetchProducts]);
 
   const handleRetry = useCallback(() => {
     setLoading(true);

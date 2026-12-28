@@ -1,5 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useState } from 'react';
-import { createCustomer } from '../../lib/api/customers';
+import * as customersApi from '../../lib/api/customers';
 import { ApiError } from '../../lib/api/client';
 import type { Customer } from '../../types/customer';
 import { AlertCircleIcon, XIcon } from '../ui/Icons';
@@ -10,6 +11,7 @@ interface AddCustomerModalProps {
 }
 
 export function AddCustomerModal({ onClose, onCreated }: AddCustomerModalProps) {
+  const { createCustomer } = useBusinessApi(customersApi);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');

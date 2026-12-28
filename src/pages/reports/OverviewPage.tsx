@@ -1,6 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchDailyOverview, fetchMonthlyReport, fetchProfitReport } from '../../lib/api/reports';
+import * as reportsApi from '../../lib/api/reports';
 import { ApiError } from '../../lib/api/client';
 import {
   currentLagosMonth,
@@ -189,6 +190,7 @@ function ReportError({
 }
 
 function DailyOverviewPanel() {
+  const { fetchDailyOverview } = useBusinessApi(reportsApi);
   const [report, setReport] = useState<DailyOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ message: string; status?: number } | null>(null);
@@ -222,7 +224,7 @@ function DailyOverviewPanel() {
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchDailyOverview]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -403,6 +405,7 @@ function MonthlyReportPanel({
   month: string;
   onMonthChange: (month: string) => void;
 }) {
+  const { fetchMonthlyReport } = useBusinessApi(reportsApi);
   const thisMonth = useMemo(() => currentLagosMonth(), []);
   const [report, setReport] = useState<MonthlyReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -437,7 +440,7 @@ function MonthlyReportPanel({
     return () => {
       ignore = true;
     };
-  }, [month, reloadKey]);
+  }, [month, reloadKey, fetchMonthlyReport]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -643,6 +646,7 @@ function ProfitReportPanel({
   onMonthChange: (month: string) => void;
   thisMonth: string;
 }) {
+  const { fetchProfitReport } = useBusinessApi(reportsApi);
   const [report, setReport] = useState<ProfitReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ message: string; status?: number } | null>(null);
@@ -677,7 +681,7 @@ function ProfitReportPanel({
     return () => {
       ignore = true;
     };
-  }, [month, reloadKey]);
+  }, [month, reloadKey, fetchProfitReport]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
   const missingCost = report !== null && report.missingCostCount > 0;

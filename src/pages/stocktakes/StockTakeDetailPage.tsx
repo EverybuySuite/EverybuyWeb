@@ -1,7 +1,8 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { StockTakeDetail, StockTakeItem } from '../../types/stocktake';
-import { cancelStockTake, fetchStockTake, finalizeStockTake } from '../../lib/api/stockTakes';
+import * as stockTakesApi from '../../lib/api/stockTakes';
 import {
   countedByLabel,
   describeStockTakeError,
@@ -28,6 +29,7 @@ import {
 type PendingAction = 'finalize' | 'cancel';
 
 export function StockTakeDetailPage() {
+  const { cancelStockTake, fetchStockTake, finalizeStockTake } = useBusinessApi(stockTakesApi);
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { isOwner, user } = useAuth();
@@ -69,7 +71,7 @@ export function StockTakeDetailPage() {
     return () => {
       ignore = true;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, fetchStockTake]);
 
   const handleCountSaved = useCallback(() => {
     setReloadKey((key) => key + 1);

@@ -1,3 +1,6 @@
+import { clearBusinessCache } from '../../lib/businessCache';
+import { cancelBusinessRequests } from '../../lib/businessRequests';
+import { queryClient } from '../../lib/queryClient';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AuthContext,
@@ -32,6 +35,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearSession = useCallback(() => {
     revision.current++;
+    cancelBusinessRequests();
+    void queryClient.cancelQueries();
+    queryClient.clear();
     if (sessionUserId.current) rememberBusiness(sessionUserId.current, null);
     setBusinessId(null);
     sessionUserId.current = null;
@@ -55,6 +61,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const id = resolveBusiness(profile, preferred);
         rememberBusiness(profile.userId, id);
+        await clearBusinessCache();
+        if (request !== revision.current) return false;
         setBusinessId(id);
         setMe(profile);
         return !preferred || preferred === id;
@@ -72,10 +80,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const selectBusiness = useCallback(
-    (id: string) => {
+    async (id: string) => {
       if (!me || !me.businesses.some((b) => b.id === id)) return;
+      const request = ++revision.current;
+      setRoleResolved(false);
+      await clearBusinessCache();
+      if (request !== revision.current) return;
       rememberBusiness(me.userId, id);
       setBusinessId(id);
+      setRoleResolved(true);
     },
     [me],
   );

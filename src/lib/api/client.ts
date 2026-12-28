@@ -1,3 +1,5 @@
+import { businessRequestSignal } from '../businessRequests';
+import { queryClient } from '../queryClient';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 if (!API_BASE_URL) throw new Error('VITE_API_BASE_URL is required.');
 
@@ -35,6 +37,8 @@ export async function apiFetch<T = unknown>(path: string, options: RequestInit =
     credentials: 'include', // use cookies for Better Auth sessions
   });
 
+  options.signal?.throwIfAborted();
+
   if (!res.ok) {
     let data: unknown;
     try {
@@ -69,3 +73,30 @@ export async function apiFetch<T = unknown>(path: string, options: RequestInit =
 }
 
 export { API_BASE_URL };
+
+/** Every operational request carries the calling component's explicit business ID. */
+export async function businessFetch<T>(
+  businessId: string,
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  if (!businessId.trim()) throw new Error('Select a business first.');
+  if (!path.startsWith('/api/v1/') || /^\/api\/v1\/(auth|me|businesses)(\/|$)/.test(path))
+    throw new Error('Invalid business resource.');
+  const scopeSignal = businessRequestSignal();
+  const scopedPath = `/api/v1/businesses/${encodeURIComponent(businessId)}${path.slice('/api/v1'.length)}`;
+  if (!options.method || options.method === 'GET') {
+    return queryClient.fetchQuery({
+      queryKey: ['business', businessId, path],
+      queryFn: ({ signal }) =>
+        apiFetch<T>(scopedPath, { ...options, signal: AbortSignal.any([signal, scopeSignal]) }),
+    });
+  }
+  const result = await apiFetch<T>(scopedPath, {
+    ...options,
+    signal: options.signal ? AbortSignal.any([options.signal, scopeSignal]) : scopeSignal,
+  });
+  scopeSignal.throwIfAborted();
+  await queryClient.invalidateQueries({ queryKey: ['business', businessId] });
+  return result;
+}

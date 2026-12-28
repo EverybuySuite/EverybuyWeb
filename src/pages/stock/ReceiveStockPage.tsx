@@ -1,9 +1,10 @@
-﻿import { useState, useEffect, useRef } from 'react';
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import type { Product } from '../../types/product';
 import type { Supplier } from '../../types/stock';
-import { fetchProducts } from '../../lib/api/products';
-import { createStockAddition, fetchSuppliers } from '../../lib/api/stock';
+import * as productsApi from '../../lib/api/products';
+import * as stockApi from '../../lib/api/stock';
 import { CheckCircleIcon, AlertCircleIcon, RefreshCwIcon } from '../../components/ui/Icons';
 import { ApiError } from '../../lib/api/client';
 import { formatNaira } from '../../lib/utils/format';
@@ -15,6 +16,8 @@ const MAX_QUANTITY = 1_000_000;
 const UNIT_COST_PATTERN = /^(?=.*[1-9])\d{1,12}(\.\d{1,2})?$/;
 
 export function ReceiveStockPage() {
+  const { fetchProducts } = useBusinessApi(productsApi);
+  const { createStockAddition, fetchSuppliers } = useBusinessApi(stockApi);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialProductId = searchParams.get('productId') || '';
@@ -90,7 +93,7 @@ export function ReceiveStockPage() {
     return () => {
       ignore = true;
     };
-  }, [initialProductId]);
+  }, [initialProductId, fetchProducts, fetchSuppliers]);
 
   const selectedProduct = products.find((p) => p.id === selectedProductId);
   const packsPerBag = selectedProduct?.packsPerBag ?? 1;

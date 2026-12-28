@@ -1,5 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchAuditLog } from '../../lib/api/audit';
+import * as auditApi from '../../lib/api/audit';
 import { ApiError } from '../../lib/api/client';
 import { formatLongDate } from '../../lib/utils/format';
 import { matchesSearch } from '../../lib/utils/search';
@@ -20,6 +21,7 @@ function detailSummary(detail: Record<string, unknown> | null): string {
 }
 
 export function AuditPage() {
+  const { fetchAuditLog } = useBusinessApi(auditApi);
   const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ message: string; status?: number } | null>(null);
@@ -54,7 +56,7 @@ export function AuditPage() {
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchAuditLog]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 

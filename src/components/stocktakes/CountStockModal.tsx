@@ -1,6 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useId, useMemo, useState } from 'react';
 import type { StockTakeItem } from '../../types/stocktake';
-import { recordStockTakeCount } from '../../lib/api/stockTakes';
+import * as stockTakesApi from '../../lib/api/stockTakes';
 import {
   countedPacksFromBags,
   describeStockTakeError,
@@ -27,6 +28,7 @@ interface CountStockModalProps {
  * the split is a local input convenience, not a separate persisted field.
  */
 export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountStockModalProps) {
+  const { recordStockTakeCount } = useBusinessApi(stockTakesApi);
   const titleId = useId();
   const bagsId = useId();
   const looseId = useId();

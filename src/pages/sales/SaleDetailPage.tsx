@@ -1,12 +1,9 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import {
-  fetchSale,
-  fetchSalesWithMissingCosts,
-  repairSaleCostSnapshots,
-} from '../../lib/api/sales';
+import * as salesApi from '../../lib/api/sales';
 import { useAuth } from '../../app/auth/auth-context';
-import { fetchCustomer, fetchCustomerStatement } from '../../lib/api/customers';
+import * as customersApi from '../../lib/api/customers';
 import { ApiError } from '../../lib/api/client';
 import { formatLongDate, formatMovementDate, formatNaira } from '../../lib/utils/format';
 import { toKobo } from '../../lib/utils/money';
@@ -69,6 +66,9 @@ function summariseSale(sale: SaleDetail) {
 }
 
 export function SaleDetailPage() {
+  const { fetchCustomer, fetchCustomerStatement } = useBusinessApi(customersApi);
+  const { fetchSale, fetchSalesWithMissingCosts, repairSaleCostSnapshots } =
+    useBusinessApi(salesApi);
   const { isOwner } = useAuth();
   const { id } = useParams<{ id: string }>();
   const [sale, setSale] = useState<SaleDetail | null>(null);
@@ -142,7 +142,7 @@ export function SaleDetailPage() {
     return () => {
       ignore = true;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, fetchCustomer, fetchSale, fetchSalesWithMissingCosts]);
 
   const retry = useCallback(() => {
     setLoading(true);
