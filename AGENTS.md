@@ -1,191 +1,48 @@
-# Everybuy Frontend Agent Instructions
-
-## Project
-
-Everybuy is a shop inventory and sales management system.
-
-This repository contains the frontend. The backend is maintained separately at:
-
-C:\Users\loixr\projects\everybuy
-
-The frontend must integrate with the existing backend. Do not change the backend contract to make frontend development easier.
-
-## Technology
-
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- Bun
-- Use the existing dependencies and project conventions where possible.
-
-Do not introduce another framework, package manager, or state management library without a clear reason.
-
-## Required Reading
-
-Before making changes, read:
-
-1. README-AI-PROTOCOL.md
-2. session.md
-3. docs/CURRENT_TASK.md
-4. docs/ROADMAP.md
-5. docs/ARCHITECTURE.md
-6. docs/API_CONTRACT.md
-7. docs/DECISIONS.md
-8. design/Everyday_Offline_Design/DEVELOPER_HANDOFF.md
-9. design/Everyday_Offline_Design/README.md
-
-Inspect the existing source code before editing it.
-
-## Backend Access
-
-The backend directory is available for inspection:
-
-C:\Users\loixr\projects\everybuy
-
-Treat the backend as read-only unless the user explicitly authorizes changes.
-
-Do not modify backend files, database schemas, migrations, environment files, or configuration without permission.
-
-When implementing an API integration, verify the actual backend implementation first. Check routes, DTOs, response shapes, authentication, cookies, CORS, roles, and permissions.
-
-Never invent endpoints, request properties, response properties, roles, or permissions.
-
-If the backend does not support a required feature, document the limitation. Do not silently add mock behavior and present it as real functionality.
-
-## Design Reference
-
-The complete design reference is located at:
-
-design/Everyday_Offline_Design/
-
-Use the physical inventory designs under:
-
-design/Everyday_Offline_Design/Editable_SVG/inventory/
-
-The online store designs are under:
-
-design/Everyday_Offline_Design/Editable_SVG/store/
-
-The current implementation focuses on the physical inventory application. Do not implement the online store unless the user explicitly adds it to the current task.
-
-Read DEVELOPER_HANDOFF.md and tokens.css before implementing the visual foundation.
-
-Use the supplied SVGs as visual references. Reuse suitable icons and artwork where appropriate.
-
-Do not copy the HTML design viewer itself into the application. The viewer is for inspecting the designs, not the production frontend.
-
-Do not invent a different visual identity when the supplied design already defines the relevant screen.
-
-## Development Rules
-
-- Use TypeScript.
-- Avoid any unless there is a clear reason.
-- Keep components focused and readable.
-- Separate API communication from UI components.
-- Reuse components when they reduce meaningful duplication.
-- Handle loading, empty, error, and success states.
-- Validate user input and display useful error messages.
-- Avoid unnecessary dependencies and overengineering.
-- Never hardcode secrets or private credentials.
-- Vite variables prefixed with VITE_ are public and must not contain secrets.
-- Do not use fake data as if it came from the real backend.
-- Clearly label temporary mock data and keep it separate from production API logic.
-- Do not add features outside the current task.
-
-## Design Rules
-
-Follow the supplied design handoff.
-
-- Use Manrope as the primary font and Inter as the fallback.
-- Support light and dark themes.
-- Use the design tokens in tokens.css as the source of truth.
-- Use a 4 px spacing base and the supplied spacing scale.
-- Use consistent borders, corners, typography, and control sizes.
-- Use visible keyboard focus and accessible form labels.
-- Keep the interface mobile-first and responsive.
-- At mobile sizes, prefer record cards over dense tables where specified.
-- At desktop sizes, follow the supplied inventory navigation and workspace layout.
-- Keep navigation available while scrolling where specified.
-- Avoid decorative elements that slow down routine shop work.
-
-Do not replace the supplied design with a generic admin dashboard template.
-
-## Authentication and Permissions
-
-Inspect the existing Better Auth implementation before building authentication.
-
-Do not assume that the frontend should implement its own JWT handling.
-
-Verify the actual session, cookie, CORS, and authentication configuration.
-
-Verify the backend's role and permission rules before creating role-specific UI.
-
-The interface may hide actions the current user cannot perform, but the backend remains responsible for enforcing authorization.
-
-Do not assume Owner and staff have identical permissions.
-
-## API Rules
-
-- Keep API configuration in one appropriate location.
-- Use the configured API base URL.
-- Avoid scattering raw fetch calls throughout components.
-- Use shared request handling where useful.
-- Handle HTTP errors and unexpected responses safely.
-- Do not claim a request succeeded unless the response confirms success.
-- Do not automatically retry non-idempotent operations unless the backend supports safe retries.
-- Do not log passwords, session tokens, or other sensitive values.
-
-## Task Management
-
-Use these statuses consistently:
-
-- READY: The task is defined and can be started.
-- WORKING: Implementation has started.
-- BLOCKED: Progress depends on missing information or another task.
-- COMPLETED: Acceptance criteria have been met and required checks pass.
-
-Update docs/CURRENT_TASK.md when the active task changes.
-
-Update docs/ROADMAP.md when a task changes status.
-
-Update docs/CHANGELOG.md when meaningful implementation work is completed.
-
-Update docs/API_CONTRACT.md when an API detail has been verified or changes.
-
-Update docs/ARCHITECTURE.md when the implemented structure changes.
-
-Update docs/DECISIONS.md when an important project decision is made.
-
-Do not mark a task COMPLETED merely because the code was written.
-
-## Working Process
-
-For each task:
-
-1. Read the task and relevant documentation.
-2. Inspect the relevant source code and backend implementation.
-3. Identify assumptions and missing information.
-4. Make the smallest complete implementation that meets the requirements.
-5. Run relevant checks.
-6. Fix problems introduced by the changes.
-7. Update the relevant documentation.
-8. Report what changed, what was checked, and anything still blocked.
-
-Do not rewrite unrelated code.
-
-Do not silently skip failing checks.
-
-Do not make large architectural changes without explaining why and asking when the decision requires user approval.
-
-## Definition of Done
-
-A task is complete only when:
-
-- Its acceptance criteria are satisfied.
-- The implementation follows the verified backend contract.
-- Loading, empty, error, and success states are handled where relevant.
-- The interface follows the design reference.
-- Relevant type checks, lint checks, tests, and build checks pass.
-- Documentation and task statuses are updated.
-- Remaining limitations are clearly reported.
+# AGENTS.md — Merge Addendum for `EverybuyWeb` (Multi-Tenant SaaS Migration)
+
+> **IMPORTANT — MERGE, DO NOT REPLACE:** `EverybuyWeb` already contains an `AGENTS.md` file. **Merge the sections below into the existing `EverybuyWeb/AGENTS.md`** while preserving all existing UI, design-system, routing, accessibility, and repo conventions that do not conflict with this addendum.
+>
+> **HARD GATE — DO NOT START UNTIL BACKEND IS DONE:** Do **not** begin implementing multi-tenant web changes until `EverybuyServer` Task `S-23` is `completed` and the backend `docs/API_CONTRACT.md` is finalized.
+
+---
+
+## Addendum 1. Toolchain & Dependency Rules
+
+- **Runtime & Built-In Toolchain (Bun `1.5.0`):**
+  - Keep **Vite** for dev server and production bundling (`vite.config.ts`).
+  - Replace external lint, format, and test tools (`oxlint`, `prettier`, `vitest`, ESLint, and obsolete configs such as `.oxlintrc.json`) with **Bun `1.5.0` built-ins**: `bun check`, `bun lint`, `bun fmt`, and `bun test` (with DOM testing configured cleanly if React Testing Library tests need `jsdom`/`happy-dom` — verify existing `AcceptInvitePage.test.tsx` works).
+  - Run `bun check --no-script` / `bun lint --no-script` / `bun fmt --no-script` if `package.json` defines scripts with those names.
+  - Remember async `.resolves` / `.rejects` / `toThrow()` assertions in `bun test` **must** be awaited, and `bun check` enforces TypeScript 7.1 behavior.
+- **Better Auth Client Upgrade (REQUIRED):** Upgrade `better-auth` (and any `@better-auth/*` client packages used, e.g., passkey/2FA plugins) together to match the backend's latest `1.7.x` stable version (minimum `1.7.32`). Review `1.7.30+` passkey transport type notes if `@better-auth/passkey` is imported.
+- **Freeze Other Dependencies:** Do **not** upgrade React, Vite, Tailwind CSS, TanStack Query, or other unrelated packages during this migration.
+- **Deployment Agnostic:** Do not assume or hardcode any specific hosting vendor or domain migration. Read the API base URL strictly from environment config.
+
+---
+
+## Addendum 2. Multi-Tenant Auth & Better Auth Organization Client Rules
+
+- **Single Source of Truth:** Use **`organizationClient`** from `better-auth/client/plugins` (with shared `ac` and `roles` matching the backend `createAccessControl` from `better-auth/plugins/access`) inside `src/lib/auth-client.ts`. Do **not** invent a parallel client-side membership/role store.
+- **Global vs. Business-Scoped Separation:**
+  - **Global (Account-scoped — leave untouched where already working):** `src/pages/settings/SecuritySettingsPage.tsx`, `src/components/settings/PasskeySettings.tsx`, `src/components/settings/TwoFactorSettings.tsx`, `src/pages/auth/ForgotPasswordPage.tsx`, `src/pages/auth/ResetPasswordPage.tsx`, `src/lib/api/auth.ts`, `src/lib/api/me.ts`, `src/lib/api/passkeys.ts`.
+  - **Business-scoped (route via `/api/v1/businesses/:businessId/...`):** `audit.ts`, `customers.ts`, `expenses.ts`, `products.ts`, `reports.ts`, `sales.ts`, `shop.ts` (align with backend `settings`/`businesses`), `staff.ts` (align with Better Auth `organization` member/invitation APIs per `docs/API_CONTRACT.md`), `stock.ts`, `stockTakes.ts`.
+- **Single Request Choke Point:** Centralize `:businessId` path prefixing in `src/lib/api/client.ts` rather than duplicating plumbing across API modules. Never silently fall back to a stale business ID if none is selected.
+- **Do Not Rely Solely on `activeOrganizationId`:** Always pass the active tab's explicit `businessId` on every business-scoped API call (so two open browser tabs viewing Business A and Business B never leak or cross-write data).
+- **TanStack Query Cache Isolation (Non-Negotiable):**
+  - Include `businessId` (and `userId` where appropriate) in **every** business-scoped query key (e.g., `['products', businessId, filters]`, `['sales', businessId, range]`).
+  - On **business switch**: cancel in-flight queries (`queryClient.cancelQueries()`), drop previous-business cached queries (`queryClient.removeQueries()`), and navigate/refetch cleanly with zero flash of Business A rows inside Business B.
+  - On **sign-out** (`src/lib/hooks/useSignOut.ts`): call `queryClient.clear()` and wipe persisted active `businessId`.
+- **Roles & Caps in UI (Server Remains the Real Gate):**
+  - Mirror `owner`, `admin`, `manager`, and `staff` permissions from the finalized backend `docs/API_CONTRACT.md` to show/hide controls cleanly (including owner-only actions: promote/demote `admin`/`owner`, max 2 owners, ownership transfer, close/delete business).
+  - Show clear user-friendly messaging when hitting the **2-owned-business cap** or **sole-owner account-deletion block**.
+- **Pending Auth Flows Tracked Here:**
+  - Confirm email-verification resend actually fires the backend verification POST rather than only displaying a "check inbox" message.
+  - Confirm public sign-up (`SignUpPage.tsx`) lands verified users with zero memberships on a clean **Create your first business** / **Accept invitation** onboarding screen.
+
+---
+
+## Addendum 3. Hygiene, Docs & Git Rules
+
+- **Zero Problems / Warnings:** Every touched file must pass `bun check`, `bun lint`, `bun fmt --check`, `bun test`, and `vite build` with **zero errors and zero warnings**.
+- **Leave Unrelated Code & UI Untouched:** Preserve existing typography (Manrope/Inter), light/dark themes, component styling, and working flows outside the active Task ID(s).
+- **Tracking & Changelog:** Update `progress.md` and prepend completed milestones to the existing `docs/CHANGELOG.md` (do not delete past entries or create a duplicate changelog). Keep `docs/API_CONTRACT.md` aligned with the backend's finalized contract.
+- **Git & Attribution:** **Do NOT run automated `git commit` or `git push` commands**, and **do NOT add AI tool names, `Co-authored-by` trailers, or AI contributor attribution** anywhere.
