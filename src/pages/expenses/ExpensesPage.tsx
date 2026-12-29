@@ -1,5 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchExpenses } from '../../lib/api/expenses';
+import * as expensesApi from '../../lib/api/expenses';
 import { ApiError } from '../../lib/api/client';
 import {
   currentLagosMonth,
@@ -23,11 +24,10 @@ import {
 import type { Expense } from '../../types/expense';
 
 export function ExpensesPage() {
+  const { fetchExpenses } = useBusinessApi(expensesApi);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<{ message: string; status?: number } | null>(
-    null,
-  );
+  const [error, setError] = useState<{ message: string; status?: number } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -49,8 +49,7 @@ export function ExpensesPage() {
           setError({ message: err.message, status: err.status });
         } else {
           setError({
-            message:
-              'Unable to connect. Check your connection and try again.',
+            message: 'Unable to connect. Check your connection and try again.',
           });
         }
       } finally {
@@ -58,11 +57,11 @@ export function ExpensesPage() {
       }
     }
 
-    load();
+    void load();
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchExpenses]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -88,10 +87,7 @@ export function ExpensesPage() {
     const term = search.trim();
     if (!term) return expenses;
     return expenses.filter((expense) =>
-      matchesSearch(
-        [expense.title, expense.category, expense.notes ?? ''].join(' '),
-        term,
-      ),
+      matchesSearch([expense.title, expense.category, expense.notes ?? ''].join(' '), term),
     );
   }, [expenses, search]);
 
@@ -135,9 +131,7 @@ export function ExpensesPage() {
               size={20}
               className="shrink-0 mt-0.5 text-[color:var(--color-success-ink)]"
             />
-            <p className="text-sm text-[color:var(--color-success-ink)]">
-              {notice}
-            </p>
+            <p className="text-sm text-[color:var(--color-success-ink)]">{notice}</p>
           </div>
           <button
             type="button"
@@ -164,9 +158,7 @@ export function ExpensesPage() {
         <SummaryCard
           label="Expenses recorded"
           value={String(expenses.length)}
-          detail={
-            expenses.length === 1 ? '1 entry' : `${expenses.length} entries`
-          }
+          detail={expenses.length === 1 ? '1 entry' : `${expenses.length} entries`}
         />
       </div>
 
@@ -233,8 +225,8 @@ export function ExpensesPage() {
             No expenses recorded
           </h2>
           <p className="text-sm md:text-base text-[color:var(--color-muted)] max-w-md mx-auto mt-2 mb-6">
-            Record fuel, transport, rent or stock purchases so the monthly profit
-            report stays accurate.
+            Record fuel, transport, rent or stock purchases so the monthly profit report stays
+            accurate.
           </p>
           <button
             type="button"
@@ -337,36 +329,23 @@ export function ExpensesPage() {
           </div>
 
           <p className="text-xs text-[color:var(--color-muted)]">
-            {filtered.length} of {expenses.length}{' '}
-            {expenses.length === 1 ? 'expense' : 'expenses'} shown · newest first.
+            {filtered.length} of {expenses.length} {expenses.length === 1 ? 'expense' : 'expenses'}{' '}
+            shown · newest first.
           </p>
         </>
       )}
 
       {modalOpen && (
-        <RecordExpenseModal
-          onClose={() => setModalOpen(false)}
-          onRecorded={handleRecorded}
-        />
+        <RecordExpenseModal onClose={() => setModalOpen(false)} onRecorded={handleRecorded} />
       )}
     </div>
   );
 }
 
-function SummaryCard({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-}) {
+function SummaryCard({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
     <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5">
-      <p className="text-xs font-semibold text-[color:var(--color-muted)]">
-        {label}
-      </p>
+      <p className="text-xs font-semibold text-[color:var(--color-muted)]">{label}</p>
       <p className="text-2xl font-bold tracking-tight text-[color:var(--color-ink)] mt-2">
         {value}
       </p>

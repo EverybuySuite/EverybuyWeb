@@ -1,14 +1,10 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchAuditLog } from '../../lib/api/audit';
+import * as auditApi from '../../lib/api/audit';
 import { ApiError } from '../../lib/api/client';
 import { formatLongDate } from '../../lib/utils/format';
 import { matchesSearch } from '../../lib/utils/search';
-import {
-  AlertCircleIcon,
-  HistoryIcon,
-  RefreshCwIcon,
-  SearchIcon,
-} from '../../components/ui/Icons';
+import { AlertCircleIcon, HistoryIcon, RefreshCwIcon, SearchIcon } from '../../components/ui/Icons';
 import type { AuditEntry } from '../../types/audit';
 
 function detailSummary(detail: Record<string, unknown> | null): string {
@@ -25,11 +21,10 @@ function detailSummary(detail: Record<string, unknown> | null): string {
 }
 
 export function AuditPage() {
+  const { fetchAuditLog } = useBusinessApi(auditApi);
   const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<{ message: string; status?: number } | null>(
-    null,
-  );
+  const [error, setError] = useState<{ message: string; status?: number } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState('');
 
@@ -49,8 +44,7 @@ export function AuditPage() {
           setError({ message: err.message, status: err.status });
         } else {
           setError({
-            message:
-              'Unable to connect. Check your connection and try again.',
+            message: 'Unable to connect. Check your connection and try again.',
           });
         }
       } finally {
@@ -58,11 +52,11 @@ export function AuditPage() {
       }
     }
 
-    load();
+    void load();
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchAuditLog]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -70,10 +64,7 @@ export function AuditPage() {
     const term = search.trim();
     if (!term) return entries;
     return entries.filter((entry) =>
-      matchesSearch(
-        [entry.actor, entry.action, entry.entity, entry.entityId].join(' '),
-        term,
-      ),
+      matchesSearch([entry.actor, entry.action, entry.entity, entry.entityId].join(' '), term),
     );
   }, [entries, search]);
 
@@ -155,9 +146,7 @@ export function AuditPage() {
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-8 text-center">
-          <p className="text-sm font-semibold text-[color:var(--color-ink)]">
-            No matching entries
-          </p>
+          <p className="text-sm font-semibold text-[color:var(--color-ink)]">No matching entries</p>
           <button
             type="button"
             onClick={() => setSearch('')}
@@ -238,9 +227,7 @@ export function AuditPage() {
                 </div>
                 <p className="text-xs text-[color:var(--color-muted)] border-t border-[color:var(--color-border)] pt-2 mt-3">
                   <span className="capitalize">{entry.entity}</span> ·{' '}
-                  <span title={entry.entityId}>
-                    #{entry.entityId.slice(0, 8)}
-                  </span>
+                  <span title={entry.entityId}>#{entry.entityId.slice(0, 8)}</span>
                 </p>
                 <p className="text-xs text-[color:var(--color-ink)] mt-1">
                   {detailSummary(entry.detail)}
@@ -250,8 +237,8 @@ export function AuditPage() {
           </div>
 
           <p className="text-xs text-[color:var(--color-muted)]">
-            {filtered.length} of {entries.length}{' '}
-            {entries.length === 1 ? 'entry' : 'entries'} shown · newest first.
+            {filtered.length} of {entries.length} {entries.length === 1 ? 'entry' : 'entries'} shown
+            · newest first.
           </p>
         </>
       )}

@@ -60,9 +60,7 @@ export function pluralPacks(count: number): string {
 export function differenceFromExpected(
   item: Pick<StockTakeItem, 'countedPacks' | 'expectedPacks'>,
 ): number | null {
-  return item.countedPacks === null
-    ? null
-    : item.countedPacks - item.expectedPacks;
+  return item.countedPacks === null ? null : item.countedPacks - item.expectedPacks;
 }
 
 /** Counted packs expressed as whole bags plus loose packs. */
@@ -103,8 +101,7 @@ function parseWholeNumber(value: string): number | null {
 }
 
 export type CountValidation =
-  | { valid: true; countedPacks: number }
-  | { valid: false; message: string };
+  { valid: true; countedPacks: number } | { valid: false; message: string };
 
 /**
  * Validates the count dialog's bag and loose-pack inputs and converts them to
@@ -134,11 +131,7 @@ export function validateCountInput(input: {
     };
   }
 
-  const countedPacks = countedPacksFromBags(
-    bags,
-    loosePacks,
-    input.packsPerBag,
-  );
+  const countedPacks = countedPacksFromBags(bags, loosePacks, input.packsPerBag);
 
   if (countedPacks > MAX_COUNTED_PACKS) {
     return {
@@ -170,25 +163,16 @@ export function countedByLabel(
   return `Staff #${countedBy.slice(0, 8)}`;
 }
 
-export type StockTakeAction =
-  | 'load'
-  | 'create'
-  | 'count'
-  | 'finalize'
-  | 'cancel';
+export type StockTakeAction = 'load' | 'create' | 'count' | 'finalize' | 'cancel';
 
-const NETWORK_MESSAGE =
-  'We could not reach Everybuy. Check your connection and try again.';
+const NETWORK_MESSAGE = 'We could not reach Everybuy. Check your connection and try again.';
 
 /**
  * Maps stocktake failures to safe, actionable copy. Backend 400 messages for
  * finalization are specific (for example how many products remain uncounted),
  * so they are shown when present.
  */
-export function describeStockTakeError(
-  error: unknown,
-  action: StockTakeAction,
-): string {
+export function describeStockTakeError(error: unknown, action: StockTakeAction): string {
   if (!(error instanceof ApiError)) {
     return NETWORK_MESSAGE;
   }
@@ -208,10 +192,7 @@ export function describeStockTakeError(
       : 'This stocktake is no longer available. Reload the page and try again.';
   }
   if (error.status === 409) {
-    if (
-      action === 'finalize' &&
-      error.message.startsWith('Record the acquisition cost per pack')
-    ) {
+    if (action === 'finalize' && error.message.startsWith('Record the acquisition cost per pack')) {
       return `${error.message} Enter the known cost in product setup, then reload this stocktake.`;
     }
     return 'This stocktake is no longer in progress. Reload the page to see its current status.';

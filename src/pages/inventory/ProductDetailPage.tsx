@@ -1,15 +1,12 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { fetchProductById, fetchCategories, fetchBrands } from '../../lib/api/products';
-import { fetchAllStockMovements } from '../../lib/api/stock';
+import * as productsApi from '../../lib/api/products';
+import * as stockApi from '../../lib/api/stock';
 import { ApiError } from '../../lib/api/client';
 import { useAuth } from '../../app/auth/auth-context';
 import { formatNaira, formatMovementDate, formatMovementLabel } from '../../lib/utils/format';
-import {
-  AlertCircleIcon,
-  RefreshCwIcon,
-  SlidersIcon,
-} from '../../components/ui/Icons';
+import { AlertCircleIcon, RefreshCwIcon, SlidersIcon } from '../../components/ui/Icons';
 import type { Product, Category, Brand } from '../../types/product';
 import type { StockMovement } from '../../types/stock';
 import { StockAdjustmentModal } from '../../components/stock/StockAdjustmentModal';
@@ -34,6 +31,8 @@ function movementReference(m: StockMovement): string {
 }
 
 export function ProductDetailPage() {
+  const { fetchProductById, fetchCategories, fetchBrands } = useBusinessApi(productsApi);
+  const { fetchAllStockMovements } = useBusinessApi(stockApi);
   const { id } = useParams<{ id: string }>();
   const { isOwner } = useAuth();
 
@@ -109,12 +108,12 @@ export function ProductDetailPage() {
       }
     }
 
-    execute();
+    void execute();
 
     return () => {
       ignore = true;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, fetchAllStockMovements, fetchBrands, fetchCategories, fetchProductById]);
 
   const handleRetry = useCallback(() => {
     setLoading(true);
@@ -144,10 +143,7 @@ export function ProductDetailPage() {
   }, [product]);
 
   const recentMovements = useMemo(
-    () =>
-      product
-        ? movements.filter((m) => m.productId === product.id).slice(0, 5)
-        : [],
+    () => (product ? movements.filter((m) => m.productId === product.id).slice(0, 5) : []),
     [movements, product],
   );
 
@@ -167,7 +163,10 @@ export function ProductDetailPage() {
           </Link>
         </div>
         <div className="p-6 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-center max-w-md mx-auto">
-          <AlertCircleIcon className="mx-auto text-[color:var(--color-danger-ink)] mb-3" size={32} />
+          <AlertCircleIcon
+            className="mx-auto text-[color:var(--color-danger-ink)] mb-3"
+            size={32}
+          />
           <h2 className="text-base font-semibold text-[color:var(--color-ink)]">
             {error?.status === 404 ? 'Product Not Found' : 'Unable to Load Product'}
           </h2>
@@ -243,9 +242,7 @@ export function ProductDetailPage() {
           <div className="text-3xl font-bold text-[color:var(--color-accent-ink)] mt-2">
             {product.stockPacks} {product.stockPacks === 1 ? 'pack' : 'packs'}
           </div>
-          <p className="text-xs text-[color:var(--color-muted)] mt-2">
-            {stockBreakdown}
-          </p>
+          <p className="text-xs text-[color:var(--color-muted)] mt-2">{stockBreakdown}</p>
         </div>
 
         {/* Pack Price */}
@@ -257,7 +254,9 @@ export function ProductDetailPage() {
             {formatNaira(product.retailPrice)}
           </div>
           <p className="text-xs text-[color:var(--color-muted)] mt-2">
-            {product.piecesPerPack ? `One pack of ${product.piecesPerPack}` : 'Single pack selling price'}
+            {product.piecesPerPack
+              ? `One pack of ${product.piecesPerPack}`
+              : 'Single pack selling price'}
           </p>
         </div>
 
@@ -277,9 +276,7 @@ export function ProductDetailPage() {
 
       {/* Product Setup Details Panel */}
       <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-6 space-y-4">
-        <h2 className="text-lg font-bold text-[color:var(--color-ink)]">
-          Product setup
-        </h2>
+        <h2 className="text-lg font-bold text-[color:var(--color-ink)]">Product setup</h2>
         <div className="divide-y divide-[color:var(--color-border)] text-sm">
           <div className="py-3 flex items-center justify-between">
             <span className="text-[color:var(--color-muted)]">Brand / category</span>
@@ -309,9 +306,7 @@ export function ProductDetailPage() {
             <div className="py-3 flex items-center justify-between">
               <span className="text-[color:var(--color-muted)]">Cost per pack</span>
               <span className="font-medium text-[color:var(--color-ink)]">
-                {product.costPerPack
-                  ? formatNaira(product.costPerPack)
-                  : 'Not recorded yet'}
+                {product.costPerPack ? formatNaira(product.costPerPack) : 'Not recorded yet'}
               </span>
             </div>
           )}

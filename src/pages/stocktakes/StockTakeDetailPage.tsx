@@ -1,11 +1,8 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { StockTakeDetail, StockTakeItem } from '../../types/stocktake';
-import {
-  cancelStockTake,
-  fetchStockTake,
-  finalizeStockTake,
-} from '../../lib/api/stockTakes';
+import * as stockTakesApi from '../../lib/api/stockTakes';
 import {
   countedByLabel,
   describeStockTakeError,
@@ -32,6 +29,7 @@ import {
 type PendingAction = 'finalize' | 'cancel';
 
 export function StockTakeDetailPage() {
+  const { cancelStockTake, fetchStockTake, finalizeStockTake } = useBusinessApi(stockTakesApi);
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { isOwner, user } = useAuth();
@@ -73,7 +71,7 @@ export function StockTakeDetailPage() {
     return () => {
       ignore = true;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, fetchStockTake]);
 
   const handleCountSaved = useCallback(() => {
     setReloadKey((key) => key + 1);
@@ -102,10 +100,7 @@ export function StockTakeDetailPage() {
   }
 
   const progress = useMemo(
-    () =>
-      stockTake
-        ? stockTakeProgress(stockTake.countedProducts, stockTake.totalProducts)
-        : 0,
+    () => (stockTake ? stockTakeProgress(stockTake.countedProducts, stockTake.totalProducts) : 0),
     [stockTake],
   );
 
@@ -120,10 +115,7 @@ export function StockTakeDetailPage() {
 
   if (loading) {
     return (
-      <div
-        aria-busy="true"
-        className="max-w-6xl space-y-4 pb-12"
-      >
+      <div aria-busy="true" className="max-w-6xl space-y-4 pb-12">
         <div className="h-8 w-64 animate-pulse rounded-[4px] bg-[color:var(--color-subtle)]" />
         <div className="h-32 animate-pulse rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]" />
         <div className="h-96 animate-pulse rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]" />
@@ -143,8 +135,7 @@ export function StockTakeDetailPage() {
 
   const draft = isDraftStockTake(stockTake.status);
   const allCounted =
-    stockTake.totalProducts > 0 &&
-    stockTake.countedProducts >= stockTake.totalProducts;
+    stockTake.totalProducts > 0 && stockTake.countedProducts >= stockTake.totalProducts;
   const unvaluedIncreases = stockTake.items.filter(
     (item) =>
       item.countedPacks !== null &&
@@ -226,7 +217,8 @@ export function StockTakeDetailPage() {
         <div className="space-y-2 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-warning-bg)] p-4 text-sm text-[color:var(--color-warning-ink)]">
           <p className="font-semibold">Value stock before approving</p>
           <p className="text-xs">
-            These counts increase stock for products with no recorded acquisition cost. Enter the known opening cost in product setup; physical counts do not set a cost.
+            These counts increase stock for products with no recorded acquisition cost. Enter the
+            known opening cost in product setup; physical counts do not set a cost.
           </p>
           <ul className="list-disc space-y-1 pl-5 text-xs">
             {unvaluedIncreases.map((item) => (
@@ -248,11 +240,8 @@ export function StockTakeDetailPage() {
           </div>
           <p className="text-xs text-[color:var(--color-success-ink)]">
             Stock balances were updated
-            {stockTake.finalizedAt
-              ? ` on ${formatLongDate(stockTake.finalizedAt)}`
-              : ''}
-            . Each difference is recorded as an adjustment in the movement
-            ledger.
+            {stockTake.finalizedAt ? ` on ${formatLongDate(stockTake.finalizedAt)}` : ''}. Each
+            difference is recorded as an adjustment in the movement ledger.
           </p>
           <Link
             to="/movements"
@@ -272,8 +261,8 @@ export function StockTakeDetailPage() {
               Stocktake cancelled
             </p>
             <p className="text-xs text-[color:var(--color-muted)]">
-              No stock balances were changed. Start a new stocktake when you are
-              ready to count again.
+              No stock balances were changed. Start a new stocktake when you are ready to count
+              again.
             </p>
           </div>
         </div>
@@ -313,8 +302,8 @@ export function StockTakeDetailPage() {
             No products in this stocktake
           </p>
           <p className="mx-auto max-w-sm text-xs text-[color:var(--color-muted)]">
-            The stocktake was created when no active products existed. Add a
-            product, then start a new stocktake.
+            The stocktake was created when no active products existed. Add a product, then start a
+            new stocktake.
           </p>
         </div>
       ) : (
@@ -344,8 +333,7 @@ export function StockTakeDetailPage() {
                         </div>
                         <div className="text-xs text-[color:var(--color-muted)]">
                           {item.packName}
-                          {item.size ? ` · ${item.size}` : ''} ·{' '}
-                          {item.packsPerBag} packs per bag
+                          {item.size ? ` · ${item.size}` : ''} · {item.packsPerBag} packs per bag
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-right text-[color:var(--color-ink)]">
@@ -381,9 +369,7 @@ export function StockTakeDetailPage() {
                         {item.countedAt ? (
                           <>
                             {countedByLabel(item.countedBy, user?.id)}
-                            <span className="block">
-                              {formatShortDate(item.countedAt)}
-                            </span>
+                            <span className="block">{formatShortDate(item.countedAt)}</span>
                           </>
                         ) : (
                           '—'
@@ -424,8 +410,7 @@ export function StockTakeDetailPage() {
                       </div>
                       <div className="mt-0.5 text-xs text-[color:var(--color-muted)]">
                         {item.packName}
-                        {item.size ? ` · ${item.size}` : ''} · {item.packsPerBag}{' '}
-                        packs per bag
+                        {item.size ? ` · ${item.size}` : ''} · {item.packsPerBag} packs per bag
                       </div>
                     </div>
                     {difference !== null && (
@@ -497,8 +482,8 @@ export function StockTakeDetailPage() {
           title="Approve stocktake"
           description={
             <>
-              Stock balances are updated by each difference and recorded as stock
-              adjustments. Sales or receipts made after a count are kept.
+              Stock balances are updated by each difference and recorded as stock adjustments. Sales
+              or receipts made after a count are kept.
             </>
           }
           confirmLabel="Approve stocktake"
@@ -518,9 +503,7 @@ export function StockTakeDetailPage() {
             <div>
               <dt className="text-[color:var(--color-muted)]">Differences</dt>
               <dd className="font-semibold text-[color:var(--color-ink)]">
-                {stockTake.items.filter(
-                  (item) => (differenceFromExpected(item) ?? 0) !== 0,
-                ).length}
+                {stockTake.items.filter((item) => (differenceFromExpected(item) ?? 0) !== 0).length}
               </dd>
             </div>
           </dl>
@@ -532,8 +515,8 @@ export function StockTakeDetailPage() {
           title="Cancel stocktake"
           description={
             <>
-              The recorded counts are kept for reference, but stock balances stay
-              unchanged. This cannot be undone.
+              The recorded counts are kept for reference, but stock balances stay unchanged. This
+              cannot be undone.
             </>
           }
           confirmLabel="Cancel stocktake"
@@ -564,10 +547,7 @@ function StockTakeLoadError({
 }) {
   return (
     <div className="mx-auto max-w-md space-y-3 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-6 text-center">
-      <AlertCircleIcon
-        className="mx-auto text-[color:var(--color-danger-ink)]"
-        size={32}
-      />
+      <AlertCircleIcon className="mx-auto text-[color:var(--color-danger-ink)]" size={32} />
       <h1 className="text-base font-semibold text-[color:var(--color-ink)]">
         Unable to load this stocktake
       </h1>

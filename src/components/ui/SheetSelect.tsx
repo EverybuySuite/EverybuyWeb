@@ -88,9 +88,7 @@ export function SheetSelect({
         disabled={disabled}
         onClick={() => setOpen(true)}
         className={`flex min-h-12 w-full items-center gap-3 rounded-[8px] border bg-[color:var(--color-surface)] px-3.5 py-2 text-left transition-colors hover:bg-[color:var(--color-subtle)] focus:border-[color:var(--color-accent)] focus:outline-none disabled:cursor-not-allowed disabled:bg-[color:var(--color-subtle)] disabled:text-[color:var(--color-quiet)] ${
-          invalid
-            ? 'border-[color:var(--color-danger-ink)]'
-            : 'border-[color:var(--color-border)]'
+          invalid ? 'border-[color:var(--color-danger-ink)]' : 'border-[color:var(--color-border)]'
         } ${triggerClassName}`}
       >
         <span
@@ -116,9 +114,7 @@ export function SheetSelect({
             value={value}
             canSearch={canSearch}
             searchLabel={label}
-            searchPlaceholder={
-              searchPlaceholder ?? `Search ${label.toLowerCase()}`
-            }
+            searchPlaceholder={searchPlaceholder ?? `Search ${label.toLowerCase()}`}
             onChoose={choose}
           />
         </BottomSheet>
@@ -150,20 +146,17 @@ function SheetSelectBody({
 
   const filteredOptions = canSearch
     ? options.filter((option) =>
-        matchesSearch(
-          [option.label, option.sublabel ?? ''].join(' '),
-          search,
-        ),
+        matchesSearch([option.label, option.sublabel ?? ''].join(' '), search),
       )
     : options;
 
   // Start keyboard users on the selected row (without focusing the search
   // field), so arrow keys and Enter work immediately.
   useEffect(() => {
-    const selectedOption =
-      listRef.current?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
-    const firstOption =
-      listRef.current?.querySelector<HTMLElement>('[role="option"]');
+    const selectedOption = listRef.current?.querySelector<HTMLElement>(
+      '[role="option"][aria-selected="true"]',
+    );
+    const firstOption = listRef.current?.querySelector<HTMLElement>('[role="option"]');
     (selectedOption ?? firstOption)?.focus();
   }, []);
 
@@ -171,9 +164,7 @@ function SheetSelectBody({
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
 
     const items = Array.from(
-      listRef.current?.querySelectorAll<HTMLElement>(
-        '[role="option"]:not([disabled])',
-      ) ?? [],
+      listRef.current?.querySelectorAll<HTMLElement>('[role="option"]:not([disabled])') ?? [],
     );
     if (items.length === 0) return;
 
@@ -214,9 +205,7 @@ function SheetSelectBody({
       ) : null}
 
       {filteredOptions.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-[color:var(--color-muted)]">
-          No match.
-        </p>
+        <p className="px-5 py-8 text-center text-sm text-[color:var(--color-muted)]">No match.</p>
       ) : (
         <div
           ref={listRef}

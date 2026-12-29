@@ -1,9 +1,4 @@
-export type PasskeyOperation =
-  | 'list'
-  | 'register'
-  | 'rename'
-  | 'delete'
-  | 'sign-in';
+export type PasskeyOperation = 'list' | 'register' | 'rename' | 'delete' | 'sign-in';
 
 export type PasskeyFailureSource = 'client' | 'network' | 'server';
 
@@ -39,11 +34,7 @@ const CANCELLED_CODES = new Set([
   'ERROR_CEREMONY_ABORTED',
 ]);
 
-const CLIENT_CODES = new Set([
-  ...CANCELLED_CODES,
-  'NOT_SUPPORTED',
-  'SECURITY_ERROR',
-]);
+const CLIENT_CODES = new Set([...CANCELLED_CODES, 'NOT_SUPPORTED', 'SECURITY_ERROR']);
 
 /**
  * Converts the Better Auth error object into a consistent failure. `status: 0`
@@ -55,9 +46,7 @@ export function passkeyErrorFrom(
   operation: PasskeyOperation,
 ): PasskeyError {
   const status = typeof error?.status === 'number' ? error.status : 0;
-  const code =
-    error?.code ??
-    (status > 0 ? `HTTP_${status}` : 'NETWORK_ERROR');
+  const code = error?.code ?? (status > 0 ? `HTTP_${status}` : 'NETWORK_ERROR');
   const source: PasskeyFailureSource = CLIENT_CODES.has(code)
     ? 'client'
     : status === 0
@@ -87,22 +76,19 @@ function isCancelledName(error: unknown): boolean {
 
 function isUnsupportedName(error: unknown): boolean {
   return (
-    error instanceof Error &&
-    (error.name === 'NotSupportedError' || error.name === 'SecurityError')
+    error instanceof Error && (error.name === 'NotSupportedError' || error.name === 'SecurityError')
   );
 }
 
 export function isCancelledPasskeyError(error: unknown): boolean {
   return (
-    (error instanceof PasskeyError && CANCELLED_CODES.has(error.code)) ||
-    isCancelledName(error)
+    (error instanceof PasskeyError && CANCELLED_CODES.has(error.code)) || isCancelledName(error)
   );
 }
 
 export function isUnauthorizedPasskeyError(error: unknown): boolean {
   return (
-    error instanceof PasskeyError &&
-    (error.status === 401 || error.code === 'SESSION_REQUIRED')
+    error instanceof PasskeyError && (error.status === 401 || error.code === 'SESSION_REQUIRED')
   );
 }
 

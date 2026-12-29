@@ -1,3 +1,34 @@
+# 2026-12-28 — W-10 through W-12 · Business settings, team roles and final checks
+
+- Kept account security, passkey, and two-factor routes global. Account settings explain that deleting an account is blocked while the user owns an active business, and direct users to transfer ownership or archive the business first. Added an owner-only close action for the active business.
+- Expanded business team invitations to choose staff, manager, or admin roles. Added invitation resend and cancellation, owner-only admin promotion (server enforces the two-owner cap), and ownership transfer with confirmation. Team mutation controls are hidden from non-owners and self-demotion is disabled.
+- Verified `bun check`, `bun lint`, `bun fmt --check`, `bun test` (126 tests), and Vite production build with zero errors or warnings. Existing automated coverage includes signup, verification POST behavior, invitation acceptance, business caps, per-tab selection, and delayed request cancellation/cache eviction.
+- Live two-tab browser verification could not run because no browser automation package/runtime is available in this environment. This remains an explicit W-12 follow-up.
+
+# 2026-12-28 — W-07 through W-09 · Business requests, switching and cache isolation
+
+- Centralized operational URL prefixing in `businessFetch`, with explicit business IDs bound from each mounted view. Products, catalog, customers, expenses, reports, sales, settings, stock, stocktakes and audit use tenant paths. Authentication, account profile and passkeys remain global.
+- Replaced retired staff endpoints with Better Auth organization member/invitation calls and explicit organization IDs. Removed direct password-based staff creation in favor of invitations. Unsupported membership suspension controls are disabled; complete team and ownership controls remain W-11.
+- Added the shared business switcher to the mobile header and desktop sidebar, showing the active name and a Create business action subject to the two-owned-business cap. Selection waits for cancellation and eviction before publishing the next business; keyed route boundaries reset page/form state.
+- Added TanStack Query 5.104.1 with business-prefixed keys for every operational read, including organization queries. Switching aborts operational reads/writes and removes business queries. Sign-out and expired sessions clear the entire query cache and the user's tab-local selection. Bound callbacks reject calls after their view unmounts.
+- Registry DNS was unavailable. The two locally cached TanStack packages, including licenses, are stored as local archives in `vendor/` and locked for reproducible installation. Existing dependencies were not upgraded.
+- Verified `bun check`, `bun lint`, `bun fmt --check`, `bun test` (126 tests), `vite build`, and `git diff --check` with zero errors/warnings. New tests cover distinct business keys, missing selection, global route exclusion, delayed read/write cancellation, eviction and pagination scoping. Live multi-tab/browser verification remains W-12.
+
+# 2026-12-28 — W-04 through W-06 · Registration and business onboarding
+
+- Added public registration at `/signup` and a sign-in link to it. Both verification resend paths wait for a confirmed Better Auth POST and display failures. Invalid or expired verification callbacks offer a way to request another link.
+- Updated the session provider for the global profile, membership roles and creation cap from `GET /api/v1/me`. Each tab stores its choice by user ID in `sessionStorage`. A sole membership opens automatically. Users with multiple memberships and no saved selection see the picker. Account security remains accessible without a business.
+- Added `/businesses` for creation, selection and pending invitations. Replaced public token/password acceptance with authenticated Better Auth organization preview and acceptance. Creating or joining a business refreshes memberships and selects the returned organization ID before navigation.
+- Verified Bun type checking, lint, formatting, 121 tests and the Vite production build. Replaced obsolete staff-token tests with organization, onboarding and tab-selection coverage. Four temporary DOM checks used mocked HTTP responses for signup, verification retries, creation, cap conflicts and both invitation entry points.
+- Deployment requires public signup enabled on the server. The server emails links under its auth origin at `/organization/accept-invitation?id=…`. Route this path to the web app or use the in-app pending list. Live email delivery and real multi-tab browser testing remain unverified. Business-scoped operational requests follow in W-07.
+
+# 2026-12-28 — W-01 through W-03 · Backend contract and web tooling
+
+- Verified S-23 completion and copied the frozen backend API contract, including organization routes, permissions, error codes, the two-owned-business limit and the two-owner limit per business.
+- Pinned Bun 1.5.0 in the project and CI. Removed Oxlint, formatted the codebase and kept Vite for development and production builds. Markdown stays outside formatting to preserve the backend contract and historical documentation.
+- Updated Better Auth and its passkey plugin to 1.7.32. Registered the organization client with the backend access rules and added permission checks for all four roles. The app requires `VITE_API_BASE_URL`. Tests set their own local origin.
+- Verified the frozen install, Bun type checking, lint, formatting, 127 tests including the invitation page, and the Vite production build.
+
 # 2026-11-06: Keyboard-Safe Navigation Layout
 
 Changed:

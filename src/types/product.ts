@@ -1,10 +1,4 @@
-export type PackName =
-  | 'Small Pack'
-  | 'Twin Pack'
-  | 'Jumbo Pack'
-  | 'Wipes'
-  | 'Pad'
-  | 'Tissue';
+export type PackName = 'Small Pack' | 'Twin Pack' | 'Jumbo Pack' | 'Wipes' | 'Pad' | 'Tissue';
 
 export interface Product {
   id: string;

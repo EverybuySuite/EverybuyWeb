@@ -1,5 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useRef, useState } from 'react';
-import { createExpense } from '../../lib/api/expenses';
+import * as expensesApi from '../../lib/api/expenses';
 import { ApiError } from '../../lib/api/client';
 import { formatNaira } from '../../lib/utils/format';
 import { AlertCircleIcon, XIcon } from '../ui/Icons';
@@ -33,10 +34,8 @@ const SUGGESTED_CATEGORIES = [
  * unchanged form replays the stored expense instead of duplicating it. The UI
  * never retries on its own.
  */
-export function RecordExpenseModal({
-  onClose,
-  onRecorded,
-}: RecordExpenseModalProps) {
+export function RecordExpenseModal({ onClose, onRecorded }: RecordExpenseModalProps) {
+  const { createExpense } = useBusinessApi(expensesApi);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
@@ -86,9 +85,7 @@ export function RecordExpenseModal({
       return;
     }
     if (!AMOUNT_PATTERN.test(trimmedAmount)) {
-      setError(
-        'Enter an amount greater than zero with at most 2 decimal places.',
-      );
+      setError('Enter an amount greater than zero with at most 2 decimal places.');
       return;
     }
     if (notes.trim().length > MAX_NOTES) {
@@ -115,9 +112,7 @@ export function RecordExpenseModal({
         notes: notes.trim() || undefined,
         spentAt: spentAt ? new Date(spentAt).toISOString() : undefined,
       });
-      onRecorded(
-        `${formatNaira(trimmedAmount)} recorded for ${trimmedTitle}.`,
-      );
+      onRecorded(`${formatNaira(trimmedAmount)} recorded for ${trimmedTitle}.`);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -131,9 +126,7 @@ export function RecordExpenseModal({
           );
         }
       } else {
-        setError(
-          'Unable to connect. Check your connection and try again.',
-        );
+        setError('Unable to connect. Check your connection and try again.');
       }
     } finally {
       setSubmitting(false);
@@ -278,10 +271,7 @@ export function RecordExpenseModal({
               htmlFor="expense-notes"
               className="block text-sm font-semibold text-[color:var(--color-ink)] mb-2"
             >
-              Notes{' '}
-              <span className="font-normal text-[color:var(--color-muted)]">
-                (optional)
-              </span>
+              Notes <span className="font-normal text-[color:var(--color-muted)]">(optional)</span>
             </label>
             <textarea
               id="expense-notes"

@@ -1,5 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useId, useState } from 'react';
-import { createStockTake } from '../../lib/api/stockTakes';
+import * as stockTakesApi from '../../lib/api/stockTakes';
 import { describeStockTakeError } from '../../lib/stocktakes';
 import { AlertCircleIcon, XIcon } from '../ui/Icons';
 
@@ -16,6 +17,7 @@ const MAX_NAME_LENGTH = 100;
  * today's stock rather than asking for products.
  */
 export function StartStocktakeModal({ onClose, onCreated }: StartStocktakeModalProps) {
+  const { createStockTake } = useBusinessApi(stockTakesApi);
   const titleId = useId();
   const inputId = useId();
   const [name, setName] = useState('');
@@ -106,8 +108,8 @@ export function StartStocktakeModal({ onClose, onCreated }: StartStocktakeModalP
               className="h-11 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-sm text-[color:var(--color-ink)] placeholder:text-[color:var(--color-muted)] focus:border-[color:var(--color-accent)] focus:outline-none"
             />
             <p className="text-[11px] text-[color:var(--color-muted)]">
-              The expected quantity for each product is saved when the stocktake
-              starts. Counts do not change stock until an owner approves them.
+              The expected quantity for each product is saved when the stocktake starts. Counts do
+              not change stock until an owner approves them.
             </p>
           </div>
 

@@ -24,13 +24,17 @@ type CopyTarget = 'setup-key' | 'recovery-codes';
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
     const data = error.data;
-    const code = typeof data === 'object' && data !== null && 'code' in data
-      ? String((data as { code: unknown }).code)
-      : '';
+    const code =
+      typeof data === 'object' && data !== null && 'code' in data
+        ? String((data as { code: unknown }).code)
+        : '';
     if (code === 'INVALID_PASSWORD') return 'The password is incorrect.';
-    if (code === 'INVALID_CODE') return 'That authenticator code is not valid. Check the current code and try again.';
-    if (code === 'TOTP_ALREADY_ENABLED') return 'Authenticator setup is already active. Finish verifying its current setup code or try again.';
-    if (code === 'TWO_FACTOR_NOT_ENABLED') return 'Recovery codes are not available for this account.';
+    if (code === 'INVALID_CODE')
+      return 'That authenticator code is not valid. Check the current code and try again.';
+    if (code === 'TOTP_ALREADY_ENABLED')
+      return 'Authenticator setup is already active. Finish verifying its current setup code or try again.';
+    if (code === 'TWO_FACTOR_NOT_ENABLED')
+      return 'Recovery codes are not available for this account.';
     if (code === 'TOTP_NOT_ENABLED') return 'No authenticator setup is available to verify.';
     if (code === 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE' || error.status === 429) {
       return 'Too many security requests. Wait a moment and try again.';
@@ -154,7 +158,9 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
       setSetupOpen(false);
       setCode('');
       setPassword('');
-      setNotice('Authenticator app 2FA is enabled. Save the recovery codes below before leaving this page.');
+      setNotice(
+        'Authenticator app 2FA is enabled. Save the recovery codes below before leaving this page.',
+      );
       // The enrollment already succeeded. A failed session read must not
       // replace the recovery-code screen with an error.
       void refreshSession();
@@ -273,18 +279,24 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
         </span>
       </div>
       <p className="mt-1 text-xs text-[color:var(--color-muted)]">
-        Use Google Authenticator, Microsoft Authenticator, Aegis, or another
-        TOTP app for a six-digit sign-in code.
+        Use Google Authenticator, Microsoft Authenticator, Aegis, or another TOTP app for a
+        six-digit sign-in code.
       </p>
 
       {notice && (
-        <div role="status" className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-success-bg)] p-3 text-xs text-[color:var(--color-success-ink)]">
+        <div
+          role="status"
+          className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-success-bg)] p-3 text-xs text-[color:var(--color-success-ink)]"
+        >
           <CheckCircleIcon size={16} className="mt-0.5 shrink-0" />
           <span>{notice}</span>
         </div>
       )}
       {error && (
-        <div role="alert" className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)]">
+        <div
+          role="alert"
+          className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)]"
+        >
           <AlertCircleIcon size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
@@ -308,7 +320,11 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
             {setupOpen ? 'Cancel setup' : 'Set up authenticator app'}
           </button>
           {setupOpen && (
-            <form id="two-factor-setup-form" onSubmit={beginEnrollment} className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <form
+              id="two-factor-setup-form"
+              onSubmit={beginEnrollment}
+              className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"
+            >
               <label className="flex-1 text-xs font-semibold text-[color:var(--color-ink)]">
                 Current password
                 <input
@@ -319,7 +335,11 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
                   className="mt-2 h-11 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-sm"
                 />
               </label>
-              <button type="submit" disabled={busy} className="h-11 w-full rounded-[8px] bg-[color:var(--color-accent)] px-4 text-xs font-semibold text-[color:var(--color-on-accent)] disabled:opacity-60 sm:w-auto">
+              <button
+                type="submit"
+                disabled={busy}
+                className="h-11 w-full rounded-[8px] bg-[color:var(--color-accent)] px-4 text-xs font-semibold text-[color:var(--color-on-accent)] disabled:opacity-60 sm:w-auto"
+              >
                 {busy ? 'Preparing…' : 'Continue'}
               </button>
             </form>
@@ -330,12 +350,10 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
       {enrollment && (
         <div className="mt-4 space-y-4">
           <div className="rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-subtle)] p-3 sm:p-4">
-            <h3 className="text-xs font-bold text-[color:var(--color-ink)]">
-              1. Scan the QR code
-            </h3>
+            <h3 className="text-xs font-bold text-[color:var(--color-ink)]">1. Scan the QR code</h3>
             <p className="mt-1 text-xs text-[color:var(--color-muted)]">
-              In your authenticator app, choose “Scan a QR code” and point the
-              camera at this code. The code contains your private setup key.
+              In your authenticator app, choose “Scan a QR code” and point the camera at this code.
+              The code contains your private setup key.
             </p>
 
             <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
@@ -379,7 +397,10 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
                         Copy setup key
                       </button>
                       {copied === 'setup-key' && (
-                        <span role="status" className="text-[11px] font-semibold text-[color:var(--color-success-ink)]">
+                        <span
+                          role="status"
+                          className="text-[11px] font-semibold text-[color:var(--color-success-ink)]"
+                        >
                           Copied
                         </span>
                       )}
@@ -391,8 +412,8 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
                   </>
                 ) : (
                   <p role="alert" className="mt-2 text-xs text-[color:var(--color-danger-ink)]">
-                    The setup key could not be read from the server response.
-                    Scan the QR code instead, or cancel and try again.
+                    The setup key could not be read from the server response. Scan the QR code
+                    instead, or cancel and try again.
                   </p>
                 )}
               </div>
@@ -405,8 +426,8 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
                 2. Verify the first code
               </h3>
               <p className="mt-1 text-xs text-[color:var(--color-muted)]">
-                Enter the six-digit code currently shown in the app. Enrollment
-                is complete only after the server accepts it.
+                Enter the six-digit code currently shown in the app. Enrollment is complete only
+                after the server accepts it.
               </p>
             </div>
             <label className="block text-xs font-semibold text-[color:var(--color-ink)]">
@@ -422,7 +443,11 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
               />
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <button type="submit" disabled={busy} className="h-11 w-full rounded-[8px] bg-[color:var(--color-accent)] px-4 text-xs font-semibold text-[color:var(--color-on-accent)] disabled:opacity-60 sm:w-auto">
+              <button
+                type="submit"
+                disabled={busy}
+                className="h-11 w-full rounded-[8px] bg-[color:var(--color-accent)] px-4 text-xs font-semibold text-[color:var(--color-on-accent)] disabled:opacity-60 sm:w-auto"
+              >
                 {busy ? 'Verifying…' : 'Verify and enable'}
               </button>
               <button
@@ -444,8 +469,8 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
             Save your recovery codes
           </h3>
           <p className="mt-1 text-xs text-[color:var(--color-warning-ink)]">
-            Each code can be used once. This is the only time they are shown.
-            Keep them somewhere private, away from your authenticator app.
+            Each code can be used once. This is the only time they are shown. Keep them somewhere
+            private, away from your authenticator app.
           </p>
           <RecoveryCodeList codes={recoveryCodes} />
 
@@ -465,7 +490,10 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
               Download .txt
             </button>
             {copied === 'recovery-codes' && (
-              <span role="status" className="self-center text-[11px] font-semibold text-[color:var(--color-success-ink)]">
+              <span
+                role="status"
+                className="self-center text-[11px] font-semibold text-[color:var(--color-success-ink)]"
+              >
                 Copied
               </span>
             )}
@@ -479,8 +507,8 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
               className="mt-0.5 h-4 w-4 shrink-0"
             />
             <span>
-              I have saved these recovery codes in a safe place. I understand
-              they cannot be shown again.
+              I have saved these recovery codes in a safe place. I understand they cannot be shown
+              again.
             </span>
           </label>
           <button
@@ -497,13 +525,11 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
       {isEnabled && !enrollment && (
         <div className="mt-4 space-y-3">
           <p className="text-xs text-[color:var(--color-muted)]">
-            Authenticator app 2FA is active. Sign-in asks for the current code
-            after your password.
+            Authenticator app 2FA is active. Sign-in asks for the current code after your password.
           </p>
           <p className="text-[11px] text-[color:var(--color-muted)]">
-            Recovery codes were generated when 2FA was enabled. The API does not
-            report how many unused codes remain, and existing codes cannot be
-            displayed again.
+            Recovery codes were generated when 2FA was enabled. The API does not report how many
+            unused codes remain, and existing codes cannot be displayed again.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button
@@ -528,18 +554,19 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
 
       {dialog && (
         <ConfirmDialog
-          title={dialog === 'disable' ? 'Turn off authenticator app?' : 'Generate new recovery codes?'}
+          title={
+            dialog === 'disable' ? 'Turn off authenticator app?' : 'Generate new recovery codes?'
+          }
           description={
             dialog === 'disable' ? (
               <p>
-                Sign-in will no longer ask for a code from your authenticator
-                app. Your password and registered passkeys stay active. You can
-                enable it again later.
+                Sign-in will no longer ask for a code from your authenticator app. Your password and
+                registered passkeys stay active. You can enable it again later.
               </p>
             ) : (
               <p>
-                Every existing recovery code stops working immediately. The new
-                set is shown once, so save it before leaving the page.
+                Every existing recovery code stops working immediately. The new set is shown once,
+                so save it before leaving the page.
               </p>
             )
           }
@@ -554,7 +581,10 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
           onCancel={closeDialog}
         >
           {dialogError && (
-            <div role="alert" className="mb-3 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)]">
+            <div
+              role="alert"
+              className="mb-3 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)]"
+            >
               <AlertCircleIcon size={16} className="mt-0.5 shrink-0" />
               <span>{dialogError}</span>
             </div>
@@ -580,9 +610,16 @@ export function TwoFactorSettings({ enabled, refreshSession }: TwoFactorSettings
 
 function RecoveryCodeList({ codes }: { codes: string[] }) {
   return (
-    <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Recovery codes" data-sensitive="backup-codes">
+    <ul
+      className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5"
+      aria-label="Recovery codes"
+      data-sensitive="backup-codes"
+    >
       {codes.map((recoveryCode) => (
-        <li key={recoveryCode} className="rounded bg-[color:var(--color-surface)] px-2 py-1 text-center font-mono text-xs text-[color:var(--color-ink)]">
+        <li
+          key={recoveryCode}
+          className="rounded bg-[color:var(--color-surface)] px-2 py-1 text-center font-mono text-xs text-[color:var(--color-ink)]"
+        >
           {recoveryCode}
         </li>
       ))}

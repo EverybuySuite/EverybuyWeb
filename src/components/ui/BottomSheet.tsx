@@ -53,9 +53,7 @@ export function BottomSheet({
 
   useEffect(() => {
     const previouslyFocused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     if (!panelRef.current?.contains(document.activeElement)) {

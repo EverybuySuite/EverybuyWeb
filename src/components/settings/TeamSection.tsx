@@ -1,10 +1,9 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  deleteStaffInvitation,
-  fetchStaff,
-  fetchStaffInvitations,
-  updateStaff,
-} from '../../lib/api/staff';
+import * as staffApi from '../../lib/api/staff';
+import { resendStaffInvitation } from '../../lib/api/staff';
+import { promoteBusinessOwner, transferBusinessOwnership } from '../../lib/api/businesses';
+import { useAuth } from '../../app/auth/auth-context';
 import { ApiError } from '../../lib/api/client';
 import {
   invitationStatusLabel,
@@ -13,12 +12,7 @@ import {
   type InvitationDisplayStatus,
 } from '../../lib/invitations';
 import { formatShortDate } from '../../lib/utils/format';
-import type {
-  CreatedStaff,
-  StaffInvitation,
-  StaffMember,
-  StaffRole,
-} from '../../types/staff';
+import type { CreatedStaff, StaffInvitation, StaffMember, StaffRole } from '../../types/staff';
 import { StaffAccountModal } from './StaffAccountModal';
 import { SheetSelect } from '../ui/SheetSelect';
 import {
@@ -37,6 +31,10 @@ interface TeamSectionProps {
 }
 
 export function TeamSection({ currentUserId }: TeamSectionProps) {
+  const { businessId, activeBusiness } = useAuth();
+  const isOwner = activeBusiness?.role === 'owner';
+  const { deleteStaffInvitation, fetchStaff, fetchStaffInvitations, updateStaff } =
+    useBusinessApi(staffApi);
   const [members, setMembers] = useState<StaffMember[]>([]);
   const [teamState, setTeamState] = useState<LoadState>('loading');
   const [teamError, setTeamError] = useState<string | null>(null);
@@ -98,9 +96,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
           setInvitationsLimited(true);
         } else {
           setInvitationsError(
-            err instanceof ApiError
-              ? err.message
-              : 'Invitations are unavailable.',
+            err instanceof ApiError ? err.message : 'Invitations are unavailable.',
           );
         }
       }
@@ -110,7 +106,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchStaff, fetchStaffInvitations]);
 
   const retry = useCallback(() => {
     setReloadKey((key) => key + 1);
@@ -123,21 +119,23 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
     }
     const next = updated[0];
     setMembers((current) =>
-      current.map((member) =>
-        member.staffId === next.staffId ? { ...member, ...next } : member,
-      ),
+      current.map((member) => (member.staffId === next.staffId ? { ...member, ...next } : member)),
     );
   }
 
   async function changeRole(member: StaffMember, role: StaffRole) {
     if (pendingMember || role === member.role) return;
+    if (role === 'owner') {
+      setRowError('Use Promote to owner. Ownership is limited to two people per business.');
+      return;
+    }
     setPendingMember(member.staffId);
     setRowError(null);
     setNotice(null);
     try {
       const updated = await updateStaff(member.staffId, { role });
       applyUpdated(updated);
-      setNotice(`${member.name} is now ${role === 'Owner' ? 'an owner' : 'staff'}.`);
+      setNotice(`${member.name} is now ${role}.`);
       setEditingMemberId(null);
     } catch (err: unknown) {
       setRowError(
@@ -159,9 +157,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
     try {
       const updated = await updateStaff(member.staffId, { active: nextActive });
       applyUpdated(updated);
-      setNotice(
-        `${member.name} was ${nextActive ? 'reactivated' : 'deactivated'}.`,
-      );
+      setNotice(`${member.name} was ${nextActive ? 'reactivated' : 'deactivated'}.`);
       setEditingMemberId(null);
     } catch (err: unknown) {
       setRowError(
@@ -181,9 +177,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
     setNotice(null);
     try {
       await deleteStaffInvitation(invitation.id);
-      setInvitations((current) =>
-        current.filter((candidate) => candidate.id !== invitation.id),
-      );
+      setInvitations((current) => current.filter((candidate) => candidate.id !== invitation.id));
       setNotice(`Invitation for ${invitation.email} was revoked.`);
     } catch (err: unknown) {
       setRowError(
@@ -211,9 +205,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
       },
     ]);
     setTeamState('ready');
-    setNotice(
-      `${created.name} was added. They must verify their email before signing in.`,
-    );
+    setNotice(`${created.name} was added. They must verify their email before signing in.`);
   }
 
   function handleInvited(email: string) {
@@ -224,9 +216,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
 
   // The endpoint returns every invitation row, including accepted ones. Only
   // invitations still waiting for the person to accept belong in this section.
-  const pendingInvitations = invitations.filter((invitation) =>
-    isPendingInvitation(invitation),
-  );
+  const pendingInvitations = invitations.filter((invitation) => isPendingInvitation(invitation));
 
   return (
     <section
@@ -235,15 +225,12 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between px-5 py-4 border-b border-[color:var(--color-border)]">
         <div>
-          <h2
-            id="team-heading"
-            className="text-sm font-bold text-[color:var(--color-ink)]"
-          >
+          <h2 id="team-heading" className="text-sm font-bold text-[color:var(--color-ink)]">
             Team
           </h2>
           <p className="text-xs text-[color:var(--color-muted)] mt-1">
-            Staff members can record stock, sales, customers and expenses. Only
-            owners can manage the team.
+            Staff members can record stock, sales, customers and expenses. Only owners can manage
+            the team.
           </p>
         </div>
         {teamState === 'ready' && (
@@ -271,9 +258,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
               size={16}
               className="shrink-0 mt-0.5 text-[color:var(--color-success-ink)]"
             />
-            <p className="text-xs text-[color:var(--color-success-ink)]">
-              {notice}
-            </p>
+            <p className="text-xs text-[color:var(--color-success-ink)]">{notice}</p>
           </div>
           <button
             type="button"
@@ -296,9 +281,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
               size={16}
               className="shrink-0 mt-0.5 text-[color:var(--color-danger-ink)]"
             />
-            <p className="text-xs text-[color:var(--color-danger-ink)]">
-              {rowError}
-            </p>
+            <p className="text-xs text-[color:var(--color-danger-ink)]">{rowError}</p>
           </div>
           <button
             type="button"
@@ -314,27 +297,20 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
       {teamState === 'loading' && (
         <div className="p-5 space-y-3 animate-pulse" aria-busy="true">
           {[...Array(3)].map((_, index) => (
-            <div
-              key={index}
-              className="h-10 rounded-[6px] bg-[color:var(--color-subtle)]"
-            />
+            <div key={index} className="h-10 rounded-[6px] bg-[color:var(--color-subtle)]" />
           ))}
         </div>
       )}
 
       {teamState === 'owner-only' && (
         <div className="p-6 flex items-start gap-3">
-          <UsersIcon
-            size={20}
-            className="shrink-0 mt-0.5 text-[color:var(--color-muted)]"
-          />
+          <UsersIcon size={20} className="shrink-0 mt-0.5 text-[color:var(--color-muted)]" />
           <div>
             <p className="text-sm font-semibold text-[color:var(--color-ink)]">
               Owner access required
             </p>
             <p className="text-xs text-[color:var(--color-muted)] mt-1">
-              You are signed in with staff access. Ask an owner to invite or
-              manage team members.
+              You are signed in with staff access. Ask an owner to invite or manage team members.
             </p>
           </div>
         </div>
@@ -350,9 +326,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
             <p className="text-sm font-semibold text-[color:var(--color-ink)]">
               Unable to load the team
             </p>
-            <p className="text-xs text-[color:var(--color-muted)] mt-1">
-              {teamError}
-            </p>
+            <p className="text-xs text-[color:var(--color-muted)] mt-1">{teamError}</p>
           </div>
           <button
             type="button"
@@ -367,9 +341,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
 
       {teamState === 'ready' && members.length === 0 && (
         <div className="p-6 text-center">
-          <p className="text-sm font-semibold text-[color:var(--color-ink)]">
-            No team members yet
-          </p>
+          <p className="text-sm font-semibold text-[color:var(--color-ink)]">No team members yet</p>
           <p className="text-xs text-[color:var(--color-muted)] mt-1">
             Add a staff member to let them record stock and sales.
           </p>
@@ -428,17 +400,110 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
                         {formatShortDate(member.createdAt)}
                       </td>
                       <td className="py-3 px-5 text-right">
-                        {!isSelf && (
+                        {!isSelf && isOwner && (
                           <div className="flex items-center justify-end gap-2">
-                            <button type="button" aria-expanded={editingMemberId === member.staffId} aria-controls={`member-actions-${member.staffId}`} onClick={() => setEditingMemberId(editingMemberId === member.staffId ? null : member.staffId)} className="h-9 px-2 rounded-[6px] text-xs font-semibold text-[color:var(--color-accent-ink)] hover:bg-[color:var(--color-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)]">
+                            <button
+                              type="button"
+                              aria-expanded={editingMemberId === member.staffId}
+                              aria-controls={`member-actions-${member.staffId}`}
+                              onClick={() =>
+                                setEditingMemberId(
+                                  editingMemberId === member.staffId ? null : member.staffId,
+                                )
+                              }
+                              className="h-9 px-2 rounded-[6px] text-xs font-semibold text-[color:var(--color-accent-ink)] hover:bg-[color:var(--color-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)]"
+                            >
                               {editingMemberId === member.staffId ? 'Done' : 'Manage'}
                             </button>
-                            <div id={`member-actions-${member.staffId}`} hidden={editingMemberId !== member.staffId} className={`${editingMemberId === member.staffId ? 'flex' : 'hidden'} items-center gap-2`}>
-                                <label className="sr-only" htmlFor={`role-${member.staffId}`}>Role for {member.name}</label>
-                                <SheetSelect id={`role-${member.staffId}`} label={`Role for ${member.name}`} value={member.role} disabled={busy} onChange={(value) => void changeRole(member, value as StaffRole)} options={[{ value: 'Staff', label: 'Staff' }, { value: 'Owner', label: 'Owner' }]} className="w-[130px] shrink-0" />
-                                <button type="button" onClick={() => void toggleActive(member)} disabled={busy} className="h-9 px-2 rounded-[6px] text-xs font-semibold text-[color:var(--color-muted)] hover:bg-[color:var(--color-subtle)] disabled:opacity-60">
-                                  {busy ? 'Saving…' : member.active ? 'Deactivate' : 'Reactivate'}
+                            <div
+                              id={`member-actions-${member.staffId}`}
+                              hidden={editingMemberId !== member.staffId}
+                              className={`${editingMemberId === member.staffId ? 'flex' : 'hidden'} items-center gap-2`}
+                            >
+                              <label className="sr-only" htmlFor={`role-${member.staffId}`}>
+                                Role for {member.name}
+                              </label>
+                              <SheetSelect
+                                id={`role-${member.staffId}`}
+                                label={`Role for ${member.name}`}
+                                value={member.role}
+                                disabled={busy || member.role === 'owner' || (isOwner && isSelf)}
+                                onChange={(value) => void changeRole(member, value as StaffRole)}
+                                options={[
+                                  { value: 'staff', label: 'Staff' },
+                                  { value: 'manager', label: 'Manager' },
+                                  { value: 'admin', label: 'Admin' },
+                                ]}
+                                className="w-[130px] shrink-0"
+                              />
+                              {isOwner && member.role === 'admin' && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void (async () => {
+                                      try {
+                                        await promoteBusinessOwner(businessId!, member.userId);
+                                        retry();
+                                        setNotice(`${member.name} is now an owner.`);
+                                      } catch (error) {
+                                        setRowError(
+                                          error instanceof Error
+                                            ? error.message
+                                            : 'Unable to promote owner.',
+                                        );
+                                      }
+                                    })()
+                                  }
+                                  className="text-xs font-semibold"
+                                >
+                                  Promote to owner
                                 </button>
+                              )}
+                              {isOwner &&
+                                member.role === 'owner' &&
+                                member.userId !== currentUserId && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void (async () => {
+                                        if (
+                                          !window.confirm(
+                                            `Transfer business ownership to ${member.name}?`,
+                                          )
+                                        )
+                                          return;
+                                        try {
+                                          await transferBusinessOwnership(
+                                            businessId!,
+                                            member.userId,
+                                          );
+                                          retry();
+                                          setNotice(`Ownership transferred to ${member.name}.`);
+                                        } catch (error) {
+                                          setRowError(
+                                            error instanceof Error
+                                              ? error.message
+                                              : 'Unable to transfer ownership.',
+                                          );
+                                        }
+                                      })()
+                                    }
+                                    className="text-xs font-semibold"
+                                  >
+                                    Transfer ownership
+                                  </button>
+                                )}
+                              <button
+                                type="button"
+                                onClick={() => void toggleActive(member)}
+                                title="Membership suspension is unavailable"
+                                disabled
+                                className="h-9 px-2 rounded-[6px] text-xs font-semibold text-[color:var(--color-muted)] hover:bg-[color:var(--color-subtle)] disabled:opacity-60"
+                              >
+                                {busy ? 'Saving…' : member.active ? 'Deactivate' : 'Reactivate'}
+                              </button>
                             </div>
                           </div>
                         )}
@@ -478,16 +543,54 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
                     </span>
                     <div className="flex items-center gap-2">
                       <RoleBadge role={member.role} />
-                      {!isSelf && <>
-                        <button type="button" aria-expanded={editingMemberId === member.staffId} aria-controls={`member-mobile-actions-${member.staffId}`} onClick={() => setEditingMemberId(editingMemberId === member.staffId ? null : member.staffId)} className="inline-flex h-11 items-center px-2 text-xs font-semibold text-[color:var(--color-accent-ink)] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--color-accent)] sm:h-9">
-                          {editingMemberId === member.staffId ? 'Done' : 'Manage'}
-                        </button>
-                        <div id={`member-mobile-actions-${member.staffId}`} hidden={editingMemberId !== member.staffId} className={`${editingMemberId === member.staffId ? 'flex' : 'hidden'} flex-wrap items-center gap-2`}>
-                          <label className="sr-only" htmlFor={`role-m-${member.staffId}`}>Role for {member.name}</label>
-                          <SheetSelect id={`role-m-${member.staffId}`} label={`Role for ${member.name}`} value={member.role} disabled={busy} onChange={(value) => void changeRole(member, value as StaffRole)} options={[{ value: 'Staff', label: 'Staff' }, { value: 'Owner', label: 'Owner' }]} className="w-[130px] shrink-0" />
-                          <button type="button" onClick={() => void toggleActive(member)} disabled={busy} className="h-11 rounded-[6px] px-2 text-xs font-semibold text-[color:var(--color-muted)] hover:bg-[color:var(--color-subtle)] disabled:opacity-60 sm:h-9">{busy ? 'Saving…' : member.active ? 'Deactivate' : 'Reactivate'}</button>
-                        </div>
-                      </>}
+                      {!isSelf && isOwner && (
+                        <>
+                          <button
+                            type="button"
+                            aria-expanded={editingMemberId === member.staffId}
+                            aria-controls={`member-mobile-actions-${member.staffId}`}
+                            onClick={() =>
+                              setEditingMemberId(
+                                editingMemberId === member.staffId ? null : member.staffId,
+                              )
+                            }
+                            className="inline-flex h-11 items-center px-2 text-xs font-semibold text-[color:var(--color-accent-ink)] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--color-accent)] sm:h-9"
+                          >
+                            {editingMemberId === member.staffId ? 'Done' : 'Manage'}
+                          </button>
+                          <div
+                            id={`member-mobile-actions-${member.staffId}`}
+                            hidden={editingMemberId !== member.staffId}
+                            className={`${editingMemberId === member.staffId ? 'flex' : 'hidden'} flex-wrap items-center gap-2`}
+                          >
+                            <label className="sr-only" htmlFor={`role-m-${member.staffId}`}>
+                              Role for {member.name}
+                            </label>
+                            <SheetSelect
+                              id={`role-m-${member.staffId}`}
+                              label={`Role for ${member.name}`}
+                              value={member.role}
+                              disabled={busy || member.role === 'owner' || (isOwner && isSelf)}
+                              onChange={(value) => void changeRole(member, value as StaffRole)}
+                              options={[
+                                { value: 'staff', label: 'Staff' },
+                                { value: 'manager', label: 'Manager' },
+                                { value: 'admin', label: 'Admin' },
+                              ]}
+                              className="w-[130px] shrink-0"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void toggleActive(member)}
+                              title="Membership suspension is unavailable"
+                              disabled
+                              className="h-11 rounded-[6px] px-2 text-xs font-semibold text-[color:var(--color-muted)] hover:bg-[color:var(--color-subtle)] disabled:opacity-60 sm:h-9"
+                            >
+                              {busy ? 'Saving…' : member.active ? 'Deactivate' : 'Reactivate'}
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 </li>
@@ -500,12 +603,9 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
       <div className="px-5 py-4 border-t border-[color:var(--color-border)]">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-xs font-bold text-[color:var(--color-ink)]">
-              Pending invitations
-            </h3>
+            <h3 className="text-xs font-bold text-[color:var(--color-ink)]">Pending invitations</h3>
             <p className="text-[11px] text-[color:var(--color-muted)] mt-0.5">
-              Only invitations waiting to be accepted are shown. They expire
-              after 24 hours.
+              Only invitations waiting to be accepted are shown. They expire after 24 hours.
             </p>
           </div>
           <button
@@ -519,9 +619,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
         </div>
 
         {invitationsError ? (
-          <p className="text-xs text-[color:var(--color-danger-ink)] mt-2">
-            {invitationsError}
-          </p>
+          <p className="text-xs text-[color:var(--color-danger-ink)] mt-2">{invitationsError}</p>
         ) : pendingInvitations.length === 0 ? (
           <p className="text-xs text-[color:var(--color-muted)] mt-2">
             {invitationsLimited
@@ -549,21 +647,45 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
                     </div>
                   </div>
                   {status !== 'accepted' && (
-                    <button
-                      type="button"
-                      onClick={() => void revokeInvitation(invitation)}
-                      disabled={pendingInvite === invitation.id}
-                      className="inline-flex h-11 w-full shrink-0 items-center justify-center rounded-[6px] border border-[color:var(--color-border)] text-[11px] font-semibold text-[color:var(--color-danger-ink)] hover:bg-[color:var(--color-danger-bg)] transition-colors disabled:opacity-60 sm:h-8 sm:w-auto sm:px-3"
-                    >
-                      {pendingInvite === invitation.id ? 'Revoking…' : 'Revoke'}
-                    </button>
+                    <div className="flex gap-2">
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void (async () => {
+                              try {
+                                await resendStaffInvitation(businessId!, invitation.email, 'staff');
+                                setNotice(`Invitation resent to ${invitation.email}.`);
+                                retry();
+                              } catch (error) {
+                                setRowError(
+                                  error instanceof Error
+                                    ? error.message
+                                    : 'Unable to resend invitation.',
+                                );
+                              }
+                            })()
+                          }
+                          className="text-xs font-semibold"
+                        >
+                          Resend
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void revokeInvitation(invitation)}
+                        disabled={pendingInvite === invitation.id}
+                        className="inline-flex h-11 w-full shrink-0 items-center justify-center rounded-[6px] border border-[color:var(--color-border)] text-[11px] font-semibold text-[color:var(--color-danger-ink)] hover:bg-[color:var(--color-danger-bg)] transition-colors disabled:opacity-60 sm:h-8 sm:w-auto sm:px-3"
+                      >
+                        {pendingInvite === invitation.id ? 'Revoking…' : 'Cancel'}
+                      </button>
+                    </div>
                   )}
                 </li>
               );
             })}
           </ul>
         )}
-
       </div>
 
       <p className="px-5 py-3 border-t border-[color:var(--color-border)] text-[11px] text-[color:var(--color-muted)]">
@@ -572,6 +694,7 @@ export function TeamSection({ currentUserId }: TeamSectionProps) {
 
       {modalOpen && (
         <StaffAccountModal
+          defaultRole="staff"
           onClose={() => setModalOpen(false)}
           onCreated={handleCreated}
           onInvited={handleInvited}
@@ -585,7 +708,7 @@ function RoleBadge({ role }: { role: StaffRole }) {
   return (
     <span
       className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-semibold ${
-        role === 'Owner'
+        role === 'owner'
           ? 'bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-ink)]'
           : 'bg-[color:var(--color-subtle)] text-[color:var(--color-muted)]'
       }`}

@@ -1,4 +1,4 @@
-import { apiFetch } from './client';
+import { businessFetch } from './client';
 import type {
   CreatedStockTake,
   StockTake,
@@ -11,9 +11,9 @@ import type {
  * Stocktake API client.
  *
  * Verified against the backend `StockTakesController`:
- * - `StaffGuard` protects every route; finalize and cancel also use
- *   `OwnerGuard`.
- * - `POST /api/v1/stock-takes` accepts only `{ name }` and snapshots every
+ * - `business permission guard` protects every route; finalize and cancel also use
+ *   `business permission guard`.
+ * - `POST /api/v1/businesses/:businessId/stock-takes` accepts only `{ name }` and snapshots every
  *   active product with its current `stockPacks`.
  * - `PATCH .../count` accepts `{ countedPacks }` as a JSON number, not a
  *   string, because the DTO uses `z.number().int()`.
@@ -21,10 +21,12 @@ import type {
 
 /** Fetch one page of stocktakes, newest first. */
 export async function fetchStockTakes(
+  businessId: string,
   page = 1,
   limit = 20,
 ): Promise<StockTakePage> {
-  const result = await apiFetch<StockTakePage>(
+  const result = await businessFetch<StockTakePage>(
+    businessId,
     `/api/v1/stock-takes?page=${page}&limit=${limit}`,
   );
 
@@ -37,8 +39,8 @@ export async function fetchStockTakes(
 }
 
 /** Fetch a stocktake with its product lines and count totals. */
-export async function fetchStockTake(id: string): Promise<StockTakeDetail> {
-  const result = await apiFetch<StockTakeDetail>(`/api/v1/stock-takes/${id}`);
+export async function fetchStockTake(businessId: string, id: string): Promise<StockTakeDetail> {
+  const result = await businessFetch<StockTakeDetail>(businessId, `/api/v1/stock-takes/${id}`);
 
   return {
     ...result,
@@ -56,10 +58,11 @@ export async function fetchStockTake(id: string): Promise<StockTakeDetail> {
  * Create a stocktake. The backend includes every active product, including
  * products with zero stock, and records the creator from the session.
  */
-export async function createStockTake(input: {
-  name: string;
-}): Promise<CreatedStockTake> {
-  return apiFetch<CreatedStockTake>('/api/v1/stock-takes', {
+export async function createStockTake(
+  businessId: string,
+  input: { name: string },
+): Promise<CreatedStockTake> {
+  return businessFetch<CreatedStockTake>(businessId, '/api/v1/stock-takes', {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -71,11 +74,13 @@ export async function createStockTake(input: {
  * product stock here.
  */
 export async function recordStockTakeCount(
+  businessId: string,
   stockTakeId: string,
   itemId: string,
   countedPacks: number,
 ): Promise<StockTakeCountResult> {
-  return apiFetch<StockTakeCountResult>(
+  return businessFetch<StockTakeCountResult>(
+    businessId,
     `/api/v1/stock-takes/${stockTakeId}/items/${itemId}/count`,
     {
       method: 'PATCH',
@@ -85,15 +90,15 @@ export async function recordStockTakeCount(
 }
 
 /** Approve a draft stocktake and apply its reconciliation (owner only). */
-export async function finalizeStockTake(id: string): Promise<StockTake> {
-  return apiFetch<StockTake>(`/api/v1/stock-takes/${id}/finalize`, {
+export async function finalizeStockTake(businessId: string, id: string): Promise<StockTake> {
+  return businessFetch<StockTake>(businessId, `/api/v1/stock-takes/${id}/finalize`, {
     method: 'POST',
   });
 }
 
 /** Cancel a draft stocktake without changing stock (owner only). */
-export async function cancelStockTake(id: string): Promise<StockTake> {
-  return apiFetch<StockTake>(`/api/v1/stock-takes/${id}/cancel`, {
+export async function cancelStockTake(businessId: string, id: string): Promise<StockTake> {
+  return businessFetch<StockTake>(businessId, `/api/v1/stock-takes/${id}/cancel`, {
     method: 'POST',
   });
 }

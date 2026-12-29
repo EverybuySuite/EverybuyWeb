@@ -1,3 +1,4 @@
+import { BusinessSwitcher } from './BusinessSwitcher';
 import { Link, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import {
@@ -32,6 +33,7 @@ export function DesktopSidebar() {
   return (
     <aside className="hidden lg:flex sticky top-[calc(77px+env(safe-area-inset-top))] h-[calc(100dvh-77px-env(safe-area-inset-top))] self-start overflow-y-auto w-[228px] shrink-0 border-r border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 flex-col justify-between">
       <div className="space-y-6">
+        <BusinessSwitcher />
         <nav aria-label="Sections" className="space-y-1">
           <SidebarNavLink
             to="/inventory"
@@ -94,17 +96,11 @@ export function DesktopSidebar() {
         <div className="font-semibold text-[color:var(--color-quiet)] uppercase tracking-wider text-[10px]">
           Everybuy
         </div>
-        <div
-          className="font-semibold text-[color:var(--color-ink)] truncate"
-          title={displayName}
-        >
+        <div className="font-semibold text-[color:var(--color-ink)] truncate" title={displayName}>
           {displayName}
         </div>
         {user?.name && user.email && (
-          <div
-            className="text-[color:var(--color-muted)] truncate"
-            title={user.email}
-          >
+          <div className="text-[color:var(--color-muted)] truncate" title={user.email}>
             {user.email}
           </div>
         )}

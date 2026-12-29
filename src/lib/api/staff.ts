@@ -1,122 +1,141 @@
-import { apiFetch } from './client';
+import { businessRequestSignal } from '../businessRequests';
+import { authClient } from '../auth-client';
+import { ApiError } from './client';
+import { queryClient } from '../queryClient';
 import type {
-  AcceptInvitationResult,
-  CreatedStaff,
-  InvitationPreview,
-  InviteStaffResult,
-  StaffInvitation,
   StaffMember,
+  StaffInvitation,
   UpdateStaffInput,
+  InviteStaffResult,
 } from '../../types/staff';
-
-/**
- * List shop members from GET /api/v1/staff (StaffGuard + OwnerGuard).
- * Returns name, email, role, active flag and join date. Answers 404 when no
- * staff rows exist and 403 for non-owners.
- */
-export async function fetchStaff(): Promise<StaffMember[]> {
-  const result = await apiFetch<StaffMember[]>('/api/v1/staff');
-  return Array.isArray(result) ? result : [];
+function unwrap<T>(result: {
+  data: T;
+  error: { message?: string; status: number } | null;
+}): NonNullable<T> {
+  if (result.error)
+    throw new ApiError(result.error.message || 'Team request failed.', result.error.status);
+  if (result.data == null) throw new Error('Missing team response.');
+  return result.data;
 }
-
-/**
- * Update a member's role or active flag
- * (`PATCH /api/v1/staff/:staffId`, OwnerGuard).
- * At least one field is required; the backend rejects an empty body with 409.
- * The backend returns the updated staff row array.
- */
+function requireBusiness(id: string) {
+  if (!id.trim()) throw new Error('Select a business first.');
+}
+export async function fetchStaff(businessId: string): Promise<StaffMember[]> {
+  requireBusiness(businessId);
+  return queryClient.fetchQuery({
+    queryKey: ['business', businessId, 'members'],
+    queryFn: async ({ signal }) => {
+      const data = unwrap(
+        await authClient.organization.listMembers({
+          query: { organizationId: businessId },
+          fetchOptions: { signal: AbortSignal.any([signal, businessRequestSignal()]) },
+        }),
+      );
+      return data.members.map((m) => ({
+        staffId: m.id,
+        userId: m.userId,
+        name: m.user.name,
+        email: m.user.email,
+        role: m.role as StaffMember['role'],
+        active: true,
+        createdAt: new Date(m.createdAt).toISOString(),
+      }));
+    },
+  });
+}
 export async function updateStaff(
+  businessId: string,
   staffId: string,
   input: UpdateStaffInput,
 ): Promise<StaffMember[]> {
-  const result = await apiFetch<StaffMember[]>(
-    `/api/v1/staff/${encodeURIComponent(staffId)}`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify(input),
+  requireBusiness(businessId);
+  const signal = businessRequestSignal();
+  if (input.active !== undefined)
+    throw new Error('Membership suspension is unavailable. Use member removal in team management.');
+  if (!input.role || input.role === 'owner')
+    throw new Error('Use ownership transfer to assign an owner.');
+  unwrap(
+    await authClient.organization.updateMemberRole({
+      organizationId: businessId,
+      fetchOptions: { signal },
+      memberId: staffId,
+      role: input.role,
+    }),
+  );
+  signal.throwIfAborted();
+  await queryClient.invalidateQueries({ queryKey: ['business', businessId] });
+  return (await fetchStaff(businessId)).filter((member) => member.staffId === staffId);
+}
+export async function inviteStaff(
+  businessId: string,
+  input: { name: string; email: string; role?: StaffMember['role'] },
+): Promise<InviteStaffResult> {
+  requireBusiness(businessId);
+  const signal = businessRequestSignal();
+  const data = unwrap(
+    await authClient.organization.inviteMember({
+      organizationId: businessId,
+      email: input.email,
+      fetchOptions: { signal },
+      role: input.role ?? 'staff',
+      resend: true,
+    }),
+  );
+  signal.throwIfAborted();
+  await queryClient.invalidateQueries({ queryKey: ['business', businessId] });
+  return {
+    message: 'Invitation sent',
+    email: data.email,
+    expiresAt: new Date(data.expiresAt).toISOString(),
+  };
+}
+export async function fetchStaffInvitations(businessId: string): Promise<StaffInvitation[]> {
+  requireBusiness(businessId);
+  return queryClient.fetchQuery({
+    queryKey: ['business', businessId, 'invitations'],
+    queryFn: async ({ signal }) => {
+      const data = unwrap(
+        await authClient.organization.listInvitations({
+          query: { organizationId: businessId },
+          fetchOptions: { signal: AbortSignal.any([signal, businessRequestSignal()]) },
+        }),
+      );
+      return data.map((i) => ({
+        id: i.id,
+        name: i.email,
+        email: i.email,
+        status: i.status as StaffInvitation['status'],
+        createdBy: i.inviterId,
+        expiresAt: new Date(i.expiresAt).toISOString(),
+        acceptedAt: null,
+        createdAt: new Date(i.createdAt).toISOString(),
+      }));
     },
-  );
-  return Array.isArray(result) ? result : [];
-}
-
-/**
- * Invite a staff member by email (`POST /api/v1/staff/invite`, OwnerGuard).
- * The backend emails a one-time link; it needs `STAFF_INVITE_PREVIEW_URL`
- * configured, otherwise it answers 500.
- */
-export async function inviteStaff(input: {
-  name: string;
-  email: string;
-}): Promise<InviteStaffResult> {
-  return apiFetch<InviteStaffResult>('/api/v1/staff/invite', {
-    method: 'POST',
-    body: JSON.stringify(input),
   });
 }
-
-/**
- * Create a staff account directly (`POST /api/v1/staff`, OwnerGuard).
- * The owner chooses the initial password; the backend sends a verification
- * email before the account can sign in.
- */
-export async function createStaffAccount(input: {
-  name: string;
-  email: string;
-  password: string;
-}): Promise<CreatedStaff> {
-  return apiFetch<CreatedStaff>('/api/v1/staff', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
+export async function resendStaffInvitation(
+  businessId: string,
+  email: string,
+  role: StaffMember['role'] = 'staff',
+): Promise<InviteStaffResult> {
+  return inviteStaff(businessId, { name: '', email, role });
 }
-
-/**
- * List staff invitations (`GET /api/v1/staff/invitations`, OwnerGuard).
- * The backend returns every row in `staff_invitations`, including invitations
- * that were already accepted, and 404 when the table is empty. Callers that
- * show "pending" invitations must filter with `isPendingInvitation`.
- */
-export async function fetchStaffInvitations(): Promise<StaffInvitation[]> {
-  const result = await apiFetch<StaffInvitation | StaffInvitation[] | null>(
-    '/api/v1/staff/invitations',
-  );
-  if (Array.isArray(result)) return result;
-  return result ? [result] : [];
-}
-
-/** Revoke a pending invitation (`DELETE /api/v1/staff/invitations/:id`, OwnerGuard). */
 export async function deleteStaffInvitation(
+  businessId: string,
   invitationId: string,
-): Promise<StaffInvitation> {
-  return apiFetch<StaffInvitation>(
-    `/api/v1/staff/invitations/${encodeURIComponent(invitationId)}`,
-    { method: 'DELETE' },
+): Promise<void> {
+  requireBusiness(businessId);
+  const signal = businessRequestSignal();
+  const invitations = await fetchStaffInvitations(businessId);
+  signal.throwIfAborted();
+  if (!invitations.some((i) => i.id === invitationId))
+    throw new Error('Invitation does not belong to this business.');
+  unwrap(
+    await authClient.organization.cancelInvitation({
+      invitationId,
+      fetchOptions: { signal },
+    }),
   );
-}
-
-/**
- * Read an invitation by its secret token
- * (`GET /api/v1/staff/invite/preview?token=…`, public).
- */
-export async function previewStaffInvitation(
-  token: string,
-): Promise<InvitationPreview> {
-  const query = new URLSearchParams({ token });
-  return apiFetch<InvitationPreview>(
-    `/api/v1/staff/invite/preview?${query.toString()}`,
-  );
-}
-
-/**
- * Accept an invitation and create the account
- * (`POST /api/v1/staff/invite/accept`, public). The token is the credential.
- */
-export async function acceptStaffInvitation(input: {
-  token: string;
-  password: string;
-}): Promise<AcceptInvitationResult> {
-  return apiFetch<AcceptInvitationResult>('/api/v1/staff/invite/accept', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
+  signal.throwIfAborted();
+  await queryClient.invalidateQueries({ queryKey: ['business', businessId] });
 }

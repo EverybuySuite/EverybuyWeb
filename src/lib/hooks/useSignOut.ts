@@ -1,3 +1,5 @@
+import { queryClient } from '../queryClient';
+import { rememberBusiness } from '../../app/auth/selection';
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../app/auth/auth-context';
@@ -5,7 +7,7 @@ import { ApiError } from '../api/client';
 
 /** Shared sign-out state for the authenticated layouts. */
 export function useSignOut() {
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -19,7 +21,9 @@ export function useSignOut() {
 
     try {
       await signOut();
-      navigate('/signin', { replace: true });
+      queryClient.clear();
+      if (user) rememberBusiness(user.id, null);
+      void navigate('/signin', { replace: true });
     } catch (err: unknown) {
       setSignOutError(
         err instanceof ApiError
@@ -30,7 +34,7 @@ export function useSignOut() {
       signingOutRef.current = false;
       setSigningOut(false);
     }
-  }, [navigate, signOut]);
+  }, [navigate, signOut, user]);
 
   const clearSignOutError = useCallback(() => setSignOutError(null), []);
 

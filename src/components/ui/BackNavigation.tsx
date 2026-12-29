@@ -8,20 +8,15 @@ type BackNavigationProps = {
 };
 
 /** Returns to the in-app history entry, or uses the parent route on direct entry. */
-export function BackNavigation({
-  fallback,
-  label,
-  variant = 'inline',
-}: BackNavigationProps) {
+export function BackNavigation({ fallback, label, variant = 'inline' }: BackNavigationProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const fallbackPath =
-    typeof fallback === 'function' ? fallback(pathname) : fallback;
+  const fallbackPath = typeof fallback === 'function' ? fallback(pathname) : fallback;
 
   function handleBack() {
     const historyIndex = window.history.state?.idx;
-    if (typeof historyIndex === 'number' && historyIndex > 0) navigate(-1);
-    else navigate(fallbackPath, { replace: true });
+    if (typeof historyIndex === 'number' && historyIndex > 0) void navigate(-1);
+    else void navigate(fallbackPath, { replace: true });
   }
 
   if (variant === 'header') {

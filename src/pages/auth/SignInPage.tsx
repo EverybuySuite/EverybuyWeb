@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../app/auth/auth-context';
 import { sendTwoFactorOtp, sendVerificationEmail } from '../../lib/api/auth';
 import { isPasskeySupported } from '../../lib/api/passkeys';
@@ -19,7 +19,6 @@ import type { TwoFactorLoginMethod, TwoFactorMethod } from '../../types/auth';
 
 type Mode = 'credentials' | 'two-factor' | 'email-verification';
 
-const DEFAULT_DESTINATION = '/inventory';
 const CODE_PATTERN = /^\d{6}$/;
 const BACKUP_CODE_PATTERN = /^[A-Z0-9]{5}-[A-Z0-9]{5}$/;
 
@@ -59,7 +58,6 @@ function describeSignInError(error: unknown): string {
 
 export function SignInPage() {
   const { signIn, verifyTwoFactor, signInWithPasskey } = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
 
@@ -112,22 +110,20 @@ export function SignInPage() {
     setNotice(null);
     try {
       await sendVerificationEmail(address);
-      setNotice('Your email is not verified. A verification email has been sent. Check your inbox and spam folder, then sign in again.');
+      setNotice(
+        'Your email is not verified. Verification requested. Check your inbox and spam folder, then sign in again.',
+      );
       setVerificationCooldown(30);
     } catch {
-      setError('Your email is not verified, and we could not send the verification email. Check your connection and try again.');
+      setError(
+        'Your email is not verified, and we could not send the verification email. Check your connection and try again.',
+      );
     } finally {
       setSendingVerification(false);
     }
   }
 
-  const state = location.state as { from?: unknown } | null;
-  const destination =
-    typeof state?.from === 'string' &&
-    state.from.startsWith('/') &&
-    !state.from.startsWith('//')
-      ? state.from
-      : DEFAULT_DESTINATION;
+  const verificationFailed = new URLSearchParams(location.search).has('error');
 
   async function requestCode() {
     if (sendingCode || otpCooldown > 0) return;
@@ -159,7 +155,9 @@ export function SignInPage() {
     setNotice(null);
     if (next === 'otp') {
       if (otpCooldown > 0) {
-        setNotice('Use the email code already requested for this sign-in. You can request another when the timer ends.');
+        setNotice(
+          'Use the email code already requested for this sign-in. You can request another when the timer ends.',
+        );
       } else {
         void requestCode();
       }
@@ -197,14 +195,11 @@ export function SignInPage() {
       const result = await signIn(trimmedEmail, password);
 
       if (!result.twoFactorRequired) {
-        navigate(destination, { replace: true });
         return;
       }
 
       const available = result.methods;
-      const preferred: TwoFactorMethod = available.includes('totp')
-        ? 'totp'
-        : 'otp';
+      const preferred: TwoFactorMethod = available.includes('totp') ? 'totp' : 'otp';
 
       setMethods(available);
       setMethod(preferred);
@@ -239,7 +234,6 @@ export function SignInPage() {
     setNotice(null);
     try {
       await signInWithPasskey();
-      navigate(destination, { replace: true });
     } catch (err: unknown) {
       setError(describePasskeySignInError(err));
     } finally {
@@ -253,9 +247,11 @@ export function SignInPage() {
 
     const trimmed = code.trim();
     if (method === 'backup' ? !BACKUP_CODE_PATTERN.test(trimmed) : !CODE_PATTERN.test(trimmed)) {
-      setError(method === 'backup'
-        ? 'Enter the recovery code in XXXXX-XXXXX format.'
-        : 'Enter the 6-digit code.');
+      setError(
+        method === 'backup'
+          ? 'Enter the recovery code in XXXXX-XXXXX format.'
+          : 'Enter the 6-digit code.',
+      );
       return;
     }
 
@@ -264,7 +260,6 @@ export function SignInPage() {
 
     try {
       await verifyTwoFactor(trimmed, method);
-      navigate(destination, { replace: true });
     } catch (err: unknown) {
       setError(describeTwoFactorError(err));
       setCode('');
@@ -297,18 +292,12 @@ export function SignInPage() {
         <div className="w-full max-w-[440px] rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-6">
           {mode === 'credentials' ? (
             <>
-              <h1 className="text-xl font-semibold tracking-tight">
-                Welcome back
-              </h1>
+              <h1 className="text-xl font-semibold tracking-tight">Welcome back</h1>
               <p className="mt-2 text-base text-[color:var(--color-muted)]">
                 Sign in to your account.
               </p>
 
-              <form
-                className="mt-8 space-y-4"
-                onSubmit={handleCredentialsSubmit}
-                noValidate
-              >
+              <form className="mt-8 space-y-4" onSubmit={handleCredentialsSubmit} noValidate>
                 <div>
                   <label
                     htmlFor={emailId}
@@ -360,6 +349,9 @@ export function SignInPage() {
                   </div>
                 </div>
 
+                {verificationFailed && !error && (
+                  <AuthErrorPanel message="This verification link is invalid or expired. Sign in to request a new link." />
+                )}
                 {error && <AuthErrorPanel message={error} />}
 
                 <div className="flex justify-end -mt-1">
@@ -404,14 +396,19 @@ export function SignInPage() {
               </p>
 
               <p className="mt-4 text-sm text-[color:var(--color-muted)]">
-                Ask the shop owner if you need access.
+                New to Everybuy?{' '}
+                <Link
+                  className="font-semibold underline text-[color:var(--color-accent-ink)]"
+                  state={location.state}
+                  to="/signup"
+                >
+                  Create an account
+                </Link>
               </p>
             </>
           ) : mode === 'email-verification' ? (
             <>
-              <h1 className="text-xl font-semibold tracking-tight">
-                Verify your email
-              </h1>
+              <h1 className="text-xl font-semibold tracking-tight">Verify your email</h1>
               <p className="mt-2 text-sm text-[color:var(--color-muted)]">
                 This account&rsquo;s email address has not been verified.
               </p>
@@ -421,7 +418,7 @@ export function SignInPage() {
                 {error && <AuthErrorPanel message={error} />}
                 <button
                   type="button"
-                  onClick={() => void requestVerificationEmail(email)}
+                  onClick={() => void requestVerificationEmail(email.trim())}
                   disabled={sendingVerification || verificationCooldown > 0}
                   className="w-full h-11 rounded-[8px] font-semibold text-sm bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)] hover:bg-[color:var(--color-accent-hover)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                 >
@@ -448,9 +445,7 @@ export function SignInPage() {
             </>
           ) : (
             <>
-              <h1 className="text-xl font-semibold tracking-tight">
-                Confirm it&rsquo;s you
-              </h1>
+              <h1 className="text-xl font-semibold tracking-tight">Confirm it&rsquo;s you</h1>
               <p className="mt-2 text-sm text-[color:var(--color-muted)]">
                 {method === 'totp'
                   ? 'Enter the 6-digit code from your authenticator app.'
@@ -459,11 +454,7 @@ export function SignInPage() {
                     : 'Enter one of your unused recovery codes.'}
               </p>
 
-              <form
-                className="mt-6 space-y-4"
-                onSubmit={handleVerifySubmit}
-                noValidate
-              >
+              <form className="mt-6 space-y-4" onSubmit={handleVerifySubmit} noValidate>
                 <div>
                   <label
                     htmlFor={codeId}
@@ -484,11 +475,16 @@ export function SignInPage() {
                     autoFocus
                     maxLength={method === 'backup' ? 11 : 6}
                     value={code}
-                    onChange={(event) => setCode(
-                      method === 'backup'
-                        ? event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 11)
-                        : event.target.value.replace(/\D/g, '').slice(0, 6),
-                    )}
+                    onChange={(event) =>
+                      setCode(
+                        method === 'backup'
+                          ? event.target.value
+                              .toUpperCase()
+                              .replace(/[^A-Z0-9-]/g, '')
+                              .slice(0, 11)
+                          : event.target.value.replace(/\D/g, '').slice(0, 6),
+                      )
+                    }
                     placeholder={method === 'backup' ? 'ABCDE-12345' : '000000'}
                     className="w-full h-[46px] px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-lg font-semibold tracking-[0.35em] text-center text-[color:var(--color-ink)] placeholder:text-[color:var(--color-muted)] focus:outline-none focus:border-[color:var(--color-accent)]"
                   />
@@ -573,9 +569,7 @@ export function SignInPage() {
           )}
         </div>
 
-        <p className="mt-6 text-xs font-medium text-[color:var(--color-muted)]">
-          Everybuy
-        </p>
+        <p className="mt-6 text-xs font-medium text-[color:var(--color-muted)]">Everybuy</p>
       </main>
     </div>
   );

@@ -125,8 +125,14 @@ export interface MissingCostSale {
   saleNumber: string;
   soldAt: string;
   items: Array<{
-    saleItemId: string; productId: string; productName: string; quantity: number;
-    packsPerUnit: number; unit: SaleUnit; currentCostPerPack: string | null; repairable: boolean;
+    saleItemId: string;
+    productId: string;
+    productName: string;
+    quantity: number;
+    packsPerUnit: number;
+    unit: SaleUnit;
+    currentCostPerPack: string | null;
+    repairable: boolean;
   }>;
 }
 

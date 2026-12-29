@@ -18,7 +18,7 @@ import { AppHeader } from './AppHeader';
 import { DesktopSidebar } from './DesktopSidebar';
 
 export function InventoryLayout() {
-  const { user } = useAuth();
+  const { user, businessId } = useAuth();
   const { signingOut, signOutError, clearSignOutError, signOut } = useSignOut();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
@@ -64,7 +64,7 @@ export function InventoryLayout() {
         {/* Workspace Content. The bottom padding clears the fixed tab bar so
             the last field on a long screen is never hidden behind it. */}
         <main className="flex-1 min-w-0 px-4 sm:px-5 pt-5 sm:pt-6 lg:px-12 lg:pt-8 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8">
-          <Outlet />
+          <Outlet key={businessId} />
         </main>
       </div>
 
@@ -283,10 +283,7 @@ function MoreSheet({
         className="glass-panel relative w-full max-h-[85vh] overflow-y-auto overscroll-contain rounded-t-[16px] pb-[env(safe-area-inset-bottom)] focus:outline-none"
       >
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-          <h2
-            id="more-sheet-title"
-            className="text-sm font-bold text-[color:var(--color-ink)]"
-          >
+          <h2 id="more-sheet-title" className="text-sm font-bold text-[color:var(--color-ink)]">
             More
           </h2>
           <button
@@ -303,9 +300,7 @@ function MoreSheet({
           <p className="text-sm font-semibold text-[color:var(--color-ink)] truncate">
             {displayName}
           </p>
-          {email && (
-            <p className="text-xs text-[color:var(--color-muted)] truncate">{email}</p>
-          )}
+          {email && <p className="text-xs text-[color:var(--color-muted)] truncate">{email}</p>}
         </div>
 
         <nav aria-label="More sections" className="px-3 pb-3">

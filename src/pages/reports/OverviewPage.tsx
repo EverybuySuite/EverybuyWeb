@@ -1,10 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  fetchDailyOverview,
-  fetchMonthlyReport,
-  fetchProfitReport,
-} from '../../lib/api/reports';
+import * as reportsApi from '../../lib/api/reports';
 import { ApiError } from '../../lib/api/client';
 import {
   currentLagosMonth,
@@ -20,11 +17,7 @@ import {
   PlusIcon,
   RefreshCwIcon,
 } from '../../components/ui/Icons';
-import type {
-  DailyOverview,
-  MonthlyReport,
-  ProfitReport,
-} from '../../types/report';
+import type { DailyOverview, MonthlyReport, ProfitReport } from '../../types/report';
 
 const MONTH_PATTERN = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -48,9 +41,7 @@ export function OverviewPage() {
           <h1 className="text-2xl lg:text-[32px] font-bold tracking-tight text-[color:var(--color-ink)]">
             Overview
           </h1>
-          <p className="text-sm text-[color:var(--color-muted)] mt-1">
-            Your shop at a glance
-          </p>
+          <p className="text-sm text-[color:var(--color-muted)] mt-1">Your shop at a glance</p>
         </div>
         <Link
           to="/sales/new"
@@ -89,21 +80,11 @@ export function OverviewPage() {
         ))}
       </div>
 
-      <div
-        role="tabpanel"
-        id={`report-panel-${tab}`}
-        aria-labelledby={`report-tab-${tab}`}
-      >
+      <div role="tabpanel" id={`report-panel-${tab}`} aria-labelledby={`report-tab-${tab}`}>
         {tab === 'today' && <DailyOverviewPanel />}
-        {tab === 'monthly' && (
-          <MonthlyReportPanel month={month} onMonthChange={setMonth} />
-        )}
+        {tab === 'monthly' && <MonthlyReportPanel month={month} onMonthChange={setMonth} />}
         {tab === 'profit' && (
-          <ProfitReportPanel
-            month={month}
-            onMonthChange={setMonth}
-            thisMonth={thisMonth}
-          />
+          <ProfitReportPanel month={month} onMonthChange={setMonth} thisMonth={thisMonth} />
         )}
       </div>
     </div>
@@ -209,11 +190,10 @@ function ReportError({
 }
 
 function DailyOverviewPanel() {
+  const { fetchDailyOverview } = useBusinessApi(reportsApi);
   const [report, setReport] = useState<DailyOverview | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<{ message: string; status?: number } | null>(
-    null,
-  );
+  const [error, setError] = useState<{ message: string; status?: number } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -232,8 +212,7 @@ function DailyOverviewPanel() {
           setError({ message: err.message, status: err.status });
         } else {
           setError({
-            message:
-              'Unable to connect. Check your connection and try again.',
+            message: 'Unable to connect. Check your connection and try again.',
           });
         }
       } finally {
@@ -241,11 +220,11 @@ function DailyOverviewPanel() {
       }
     }
 
-    load();
+    void load();
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchDailyOverview]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -274,9 +253,7 @@ function DailyOverviewPanel() {
               label="Customer balances"
               value={formatNaira(report.customerBalances)}
               detail="Total unpaid customer balance"
-              tone={
-                toKobo(report.customerBalances) > 0n ? 'warning' : 'default'
-              }
+              tone={toKobo(report.customerBalances) > 0n ? 'warning' : 'default'}
             />
             <SummaryCard
               label="Low stock"
@@ -290,9 +267,7 @@ function DailyOverviewPanel() {
             <section className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] overflow-hidden">
               <div className="px-5 py-4 border-b border-[color:var(--color-border)] flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-bold text-[color:var(--color-ink)]">
-                    Recent sales
-                  </h2>
+                  <h2 className="text-sm font-bold text-[color:var(--color-ink)]">Recent sales</h2>
                   <p className="text-xs text-[color:var(--color-muted)] mt-1">
                     The five most recent sales, newest first.
                   </p>
@@ -360,9 +335,7 @@ function DailyOverviewPanel() {
 
             <section className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] overflow-hidden">
               <div className="px-5 py-4 border-b border-[color:var(--color-border)]">
-                <h2 className="text-sm font-bold text-[color:var(--color-ink)]">
-                  Low stock
-                </h2>
+                <h2 className="text-sm font-bold text-[color:var(--color-ink)]">Low stock</h2>
                 <p className="text-xs text-[color:var(--color-muted)] mt-1">
                   10 packs or fewer, based on current stock.
                 </p>
@@ -392,8 +365,7 @@ function DailyOverviewPanel() {
                               : 'text-[color:var(--color-warning-ink)]'
                           }`}
                         >
-                          {product.packsAvailable}{' '}
-                          {product.packsAvailable === 1 ? 'pack' : 'packs'}
+                          {product.packsAvailable} {product.packsAvailable === 1 ? 'pack' : 'packs'}
                         </span>
                       </Link>
                     </li>
@@ -433,12 +405,11 @@ function MonthlyReportPanel({
   month: string;
   onMonthChange: (month: string) => void;
 }) {
+  const { fetchMonthlyReport } = useBusinessApi(reportsApi);
   const thisMonth = useMemo(() => currentLagosMonth(), []);
   const [report, setReport] = useState<MonthlyReport | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<{ message: string; status?: number } | null>(
-    null,
-  );
+  const [error, setError] = useState<{ message: string; status?: number } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -457,8 +428,7 @@ function MonthlyReportPanel({
           setError({ message: err.message, status: err.status });
         } else {
           setError({
-            message:
-              'Unable to connect. Check your connection and try again.',
+            message: 'Unable to connect. Check your connection and try again.',
           });
         }
       } finally {
@@ -466,11 +436,11 @@ function MonthlyReportPanel({
       }
     }
 
-    load();
+    void load();
     return () => {
       ignore = true;
     };
-  }, [month, reloadKey]);
+  }, [month, reloadKey, fetchMonthlyReport]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -480,16 +450,12 @@ function MonthlyReportPanel({
         <p className="text-sm text-[color:var(--color-muted)]">
           Monthly shop report · {formatMonthLabel(month)}
         </p>
-        <MonthPicker
-          month={month}
-          thisMonth={thisMonth}
-          onMonthChange={onMonthChange}
-        />
+        <MonthPicker month={month} thisMonth={thisMonth} onMonthChange={onMonthChange} />
       </div>
 
       <p className="text-xs text-[color:var(--color-muted)]">
-        Money received includes payments for earlier sales, and outstanding debt
-        counts only what was still unpaid at month end.
+        Money received includes payments for earlier sales, and outstanding debt counts only what
+        was still unpaid at month end.
       </p>
 
       {error && <ReportError error={error} onRetry={retry} />}
@@ -513,11 +479,7 @@ function MonthlyReportPanel({
               label="Outstanding debt"
               value={formatNaira(report.outstandingDebtAtMonthEnd)}
               detail="Unpaid customer balance at month end"
-              tone={
-                toKobo(report.outstandingDebtAtMonthEnd) > 0n
-                  ? 'warning'
-                  : 'default'
-              }
+              tone={toKobo(report.outstandingDebtAtMonthEnd) > 0n ? 'warning' : 'default'}
             />
             <SummaryCard
               label="Products with sales"
@@ -533,9 +495,7 @@ function MonthlyReportPanel({
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <section className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] overflow-hidden">
               <div className="px-5 py-4 border-b border-[color:var(--color-border)]">
-                <h2 className="text-sm font-bold text-[color:var(--color-ink)]">
-                  Product sales
-                </h2>
+                <h2 className="text-sm font-bold text-[color:var(--color-ink)]">Product sales</h2>
                 <p className="text-xs text-[color:var(--color-muted)] mt-1">
                   Bags and packs sold during {formatMonthLabel(report.month)}.
                 </p>
@@ -622,12 +582,9 @@ function MonthlyReportPanel({
 
             <section className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] overflow-hidden">
               <div className="px-5 py-4 border-b border-[color:var(--color-border)]">
-                <h2 className="text-sm font-bold text-[color:var(--color-ink)]">
-                  Closing stock
-                </h2>
+                <h2 className="text-sm font-bold text-[color:var(--color-ink)]">Closing stock</h2>
                 <p className="text-xs text-[color:var(--color-muted)] mt-1">
-                  Pack balance at the end of {formatMonthLabel(report.month)}, not
-                  current stock.
+                  Pack balance at the end of {formatMonthLabel(report.month)}, not current stock.
                 </p>
               </div>
 
@@ -689,11 +646,10 @@ function ProfitReportPanel({
   onMonthChange: (month: string) => void;
   thisMonth: string;
 }) {
+  const { fetchProfitReport } = useBusinessApi(reportsApi);
   const [report, setReport] = useState<ProfitReport | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<{ message: string; status?: number } | null>(
-    null,
-  );
+  const [error, setError] = useState<{ message: string; status?: number } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -713,8 +669,7 @@ function ProfitReportPanel({
           setError({ message: err.message, status: err.status });
         } else {
           setError({
-            message:
-              'Unable to connect. Check your connection and try again.',
+            message: 'Unable to connect. Check your connection and try again.',
           });
         }
       } finally {
@@ -722,11 +677,11 @@ function ProfitReportPanel({
       }
     }
 
-    load();
+    void load();
     return () => {
       ignore = true;
     };
-  }, [month, reloadKey]);
+  }, [month, reloadKey, fetchProfitReport]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
   const missingCost = report !== null && report.missingCostCount > 0;
@@ -737,17 +692,12 @@ function ProfitReportPanel({
         <p className="text-sm text-[color:var(--color-muted)]">
           Profit report · {formatMonthLabel(month)}
         </p>
-        <MonthPicker
-          month={month}
-          thisMonth={thisMonth}
-          onMonthChange={onMonthChange}
-        />
+        <MonthPicker month={month} thisMonth={thisMonth} onMonthChange={onMonthChange} />
       </div>
 
       <p className="text-xs text-[color:var(--color-muted)]">
-        Revenue is what customers were charged. Cost of goods uses the recorded
-        cost per pack at the time of each sale, and expenses are the shop
-        expenses dated in this month.
+        Revenue is what customers were charged. Cost of goods uses the recorded cost per pack at the
+        time of each sale, and expenses are the shop expenses dated in this month.
       </p>
 
       {missingCost && report && (
@@ -762,9 +712,36 @@ function ProfitReportPanel({
                 Profit cannot be calculated
               </h2>
               <p className="text-sm text-[color:var(--color-muted)] mt-1">
-                {report.missingCostCount} sale item cost snapshot{report.missingCostCount === 1 ? ' is' : 's are'} missing. Profit figures are withheld until an owner confirms the applicable historical acquisition costs.
+                {report.missingCostCount} sale item cost snapshot
+                {report.missingCostCount === 1 ? ' is' : 's are'} missing. Profit figures are
+                withheld until an owner confirms the applicable historical acquisition costs.
               </p>
-              <ul className="mt-3 space-y-2">{report.missingCostSales.map((sale) => <li key={sale.saleId}><Link to={`/sales/${sale.saleId}`} className="text-sm font-semibold text-[color:var(--color-accent-ink)] hover:underline">{sale.saleNumber} · {formatMovementDate(sale.soldAt)}</Link><ul className="ml-4 mt-1 list-disc">{sale.items.map((item) => <li key={item.saleItemId} className="text-xs text-[color:var(--color-muted)]">{item.productName} · {item.quantity} line units / {item.quantity * item.packsPerUnit} packs · current proposed cost {item.currentCostPerPack ? formatNaira(item.currentCostPerPack) : 'unavailable'}</li>)}</ul></li>)}</ul>
+              <ul className="mt-3 space-y-2">
+                {report.missingCostSales.map((sale) => (
+                  <li key={sale.saleId}>
+                    <Link
+                      to={`/sales/${sale.saleId}`}
+                      className="text-sm font-semibold text-[color:var(--color-accent-ink)] hover:underline"
+                    >
+                      {sale.saleNumber} · {formatMovementDate(sale.soldAt)}
+                    </Link>
+                    <ul className="ml-4 mt-1 list-disc">
+                      {sale.items.map((item) => (
+                        <li
+                          key={item.saleItemId}
+                          className="text-xs text-[color:var(--color-muted)]"
+                        >
+                          {item.productName} · {item.quantity} line units /{' '}
+                          {item.quantity * item.packsPerUnit} packs · current proposed cost{' '}
+                          {item.currentCostPerPack
+                            ? formatNaira(item.currentCostPerPack)
+                            : 'unavailable'}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
@@ -832,8 +809,7 @@ function ProfitReportPanel({
         !error && (
           <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-8 text-center">
             <p className="text-sm text-[color:var(--color-muted)]">
-              The profit report is unavailable. Retry to load{' '}
-              {formatMonthLabel(month)}.
+              The profit report is unavailable. Retry to load {formatMonthLabel(month)}.
             </p>
           </div>
         )
@@ -860,17 +836,13 @@ function ProfitRow({
     <div className="flex items-center justify-between gap-4 px-5 py-3">
       <dt
         className={`text-sm ${
-          strong
-            ? 'font-semibold text-[color:var(--color-ink)]'
-            : 'text-[color:var(--color-muted)]'
+          strong ? 'font-semibold text-[color:var(--color-ink)]' : 'text-[color:var(--color-muted)]'
         }`}
       >
         {label}
       </dt>
       <dd
-        className={`text-sm text-right ${
-          strong ? 'font-bold' : 'font-semibold'
-        } ${
+        className={`text-sm text-right ${strong ? 'font-bold' : 'font-semibold'} ${
           isNegative && amount !== 0
             ? 'text-[color:var(--color-danger-ink)]'
             : 'text-[color:var(--color-ink)]'
@@ -896,9 +868,7 @@ function SummaryCard({
 }) {
   return (
     <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5">
-      <p className="text-xs font-semibold text-[color:var(--color-muted)]">
-        {label}
-      </p>
+      <p className="text-xs font-semibold text-[color:var(--color-muted)]">{label}</p>
       <p
         className={`text-2xl font-bold tracking-tight mt-2 ${
           tone === 'warning'

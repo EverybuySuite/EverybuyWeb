@@ -1,12 +1,10 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { fetchCustomer, updateCustomer } from '../../lib/api/customers';
+import * as customersApi from '../../lib/api/customers';
 import { ApiError } from '../../lib/api/client';
 import { CustomerStatusBadge } from '../../components/customers/CustomerStatusBadge';
-import {
-  AlertCircleIcon,
-  RefreshCwIcon,
-} from '../../components/ui/Icons';
+import { AlertCircleIcon, RefreshCwIcon } from '../../components/ui/Icons';
 import type { Customer } from '../../types/customer';
 
 type LoadState =
@@ -15,13 +13,12 @@ type LoadState =
   | { status: 'error'; message: string; code?: number };
 
 export function CustomerEditPage() {
+  const { fetchCustomer, updateCustomer } = useBusinessApi(customersApi);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const [load, setLoad] = useState<LoadState>(
-    id
-      ? { status: 'loading' }
-      : { status: 'error', message: 'No customer was selected.' },
+    id ? { status: 'loading' } : { status: 'error', message: 'No customer was selected.' },
   );
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -62,18 +59,17 @@ export function CustomerEditPage() {
         } else {
           setLoad({
             status: 'error',
-            message:
-              'Unable to connect. Check your connection and try again.',
+            message: 'Unable to connect. Check your connection and try again.',
           });
         }
       }
     }
 
-    loadCustomer();
+    void loadCustomer();
     return () => {
       ignore = true;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, fetchCustomer]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -99,7 +95,7 @@ export function CustomerEditPage() {
         setFormError('The customer was updated. Reload the page to see the latest details.');
         return;
       }
-      navigate(`/customers/${id}`, { replace: true });
+      void navigate(`/customers/${id}`, { replace: true });
     } catch (err: unknown) {
       const apiErr = err instanceof ApiError ? err : null;
       if (apiErr?.status === 403) {
@@ -107,13 +103,14 @@ export function CustomerEditPage() {
       } else if (apiErr?.status === 404) {
         setFormError('This customer no longer exists.');
       } else if (apiErr?.status === 400) {
-        setFormError(apiErr.message || 'The customer details were rejected. Check the name and phone number.');
+        setFormError(
+          apiErr.message || 'The customer details were rejected. Check the name and phone number.',
+        );
       } else if (apiErr?.status === 429) {
         setFormError('Too many requests. Wait a moment and try again.');
       } else {
         setFormError(
-          apiErr?.message ||
-            'Unable to save the customer. Check your connection and try again.',
+          apiErr?.message || 'Unable to save the customer. Check your connection and try again.',
         );
       }
     } finally {
@@ -139,7 +136,10 @@ export function CustomerEditPage() {
       <div className="max-w-2xl space-y-4">
         <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-6">
           <div className="flex items-start gap-3">
-            <AlertCircleIcon className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5" size={22} />
+            <AlertCircleIcon
+              className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5"
+              size={22}
+            />
             <div className="flex-1">
               <h1 className="text-lg font-bold text-[color:var(--color-ink)]">
                 {isNotFound
@@ -149,9 +149,7 @@ export function CustomerEditPage() {
                     : 'Unable to load customer'}
               </h1>
               <p className="text-sm text-[color:var(--color-muted)] mt-1">
-                {isForbidden
-                  ? 'Editing customers requires staff authorization.'
-                  : load.message}
+                {isForbidden ? 'Editing customers requires staff authorization.' : load.message}
               </p>
               {!isNotFound && !isForbidden && (
                 <button
@@ -198,7 +196,10 @@ export function CustomerEditPage() {
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="edit-customer-name" className="block text-xs font-semibold text-[color:var(--color-ink)]">
+          <label
+            htmlFor="edit-customer-name"
+            className="block text-xs font-semibold text-[color:var(--color-ink)]"
+          >
             Full name
           </label>
           <input
@@ -216,8 +217,12 @@ export function CustomerEditPage() {
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="edit-customer-phone" className="block text-xs font-semibold text-[color:var(--color-ink)]">
-            Phone number <span className="font-normal text-[color:var(--color-muted)]">(optional)</span>
+          <label
+            htmlFor="edit-customer-phone"
+            className="block text-xs font-semibold text-[color:var(--color-ink)]"
+          >
+            Phone number{' '}
+            <span className="font-normal text-[color:var(--color-muted)]">(optional)</span>
           </label>
           <input
             id="edit-customer-phone"
@@ -234,7 +239,10 @@ export function CustomerEditPage() {
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="edit-customer-address" className="block text-xs font-semibold text-[color:var(--color-ink)]">
+          <label
+            htmlFor="edit-customer-address"
+            className="block text-xs font-semibold text-[color:var(--color-ink)]"
+          >
             Address <span className="font-normal text-[color:var(--color-muted)]">(optional)</span>
           </label>
           <input
@@ -252,7 +260,10 @@ export function CustomerEditPage() {
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="edit-customer-notes" className="block text-xs font-semibold text-[color:var(--color-ink)]">
+          <label
+            htmlFor="edit-customer-notes"
+            className="block text-xs font-semibold text-[color:var(--color-ink)]"
+          >
             Notes <span className="font-normal text-[color:var(--color-muted)]">(optional)</span>
           </label>
           <textarea

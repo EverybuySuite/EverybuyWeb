@@ -1,13 +1,3 @@
-/**
- * Shop settings (`src/settings`).
- *
- * - GET   /api/v1/settings/shop       (StaffGuard) returns the row, including
- *   its `id`. 404 when no settings row exists.
- * - PATCH /api/v1/settings/shop/:id   (OwnerGuard) returns the updated row.
- *
- * The PATCH body is not runtime-validated, so the frontend sends only the
- * fields listed here.
- */
 export interface ShopSettings {
   id: string;
   name: string | null;
@@ -16,13 +6,15 @@ export interface ShopSettings {
   currency: string | null;
   timezone: string | null;
   receiptFooter: string | null;
+  weeklyReportEnabled: boolean;
 }
 
 export interface UpdateShopSettingsInput {
-  name?: string | null;
+  name?: string;
   address?: string | null;
   phone?: string | null;
-  currency?: string | null;
-  timezone?: string | null;
+  currency?: string;
+  timezone?: string;
   receiptFooter?: string | null;
+  weeklyReportEnabled?: boolean;
 }

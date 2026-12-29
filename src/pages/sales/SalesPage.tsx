@@ -1,6 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { fetchSales, fetchSalesSummary } from '../../lib/api/sales';
+import * as salesApi from '../../lib/api/sales';
 import { ApiError } from '../../lib/api/client';
 import { formatMovementDate, formatNaira } from '../../lib/utils/format';
 import { SheetSelect } from '../../components/ui/SheetSelect';
@@ -39,6 +40,7 @@ const EMPTY_FILTERS: AppliedFilters = {
 };
 
 export function SalesPage() {
+  const { fetchSales, fetchSalesSummary } = useBusinessApi(salesApi);
   const [searchParams, setSearchParams] = useSearchParams();
   const customerId = searchParams.get('customerId') ?? '';
 
@@ -77,15 +79,9 @@ export function SalesPage() {
       const salesRequest = fetchSales(buildFilters(page));
       // The summary mirrors the date range but not the text/status filters,
       // because the backend summary endpoint only accepts from/to.
-      const summaryRequest = fetchSalesSummary(
-        filters.from || undefined,
-        filters.to || undefined,
-      );
+      const summaryRequest = fetchSalesSummary(filters.from || undefined, filters.to || undefined);
 
-      const [salesResult, summaryResult] = await Promise.allSettled([
-        salesRequest,
-        summaryRequest,
-      ]);
+      const [salesResult, summaryResult] = await Promise.allSettled([salesRequest, summaryRequest]);
 
       if (ignore) return;
 
@@ -102,8 +98,7 @@ export function SalesPage() {
           err instanceof ApiError
             ? { message: err.message, status: err.status }
             : {
-                message:
-                  'Unable to connect. Check your connection and try again.',
+                message: 'Unable to connect. Check your connection and try again.',
               },
         );
       }
@@ -123,21 +118,14 @@ export function SalesPage() {
       setLoading(false);
     }
 
-    load();
+    void load();
     return () => {
       ignore = true;
     };
-  }, [buildFilters, page, reloadKey, filters.from, filters.to]);
+  }, [buildFilters, page, reloadKey, filters.from, filters.to, fetchSales, fetchSalesSummary]);
 
   const hasActiveFilters = useMemo(
-    () =>
-      Boolean(
-        filters.q ||
-          filters.from ||
-          filters.to ||
-          filters.paymentStatus ||
-          customerId,
-      ),
+    () => Boolean(filters.q || filters.from || filters.to || filters.paymentStatus || customerId),
     [filters, customerId],
   );
 
@@ -223,9 +211,7 @@ export function SalesPage() {
               <input
                 type="search"
                 value={draft.q}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, q: event.target.value }))
-                }
+                onChange={(event) => setDraft((current) => ({ ...current, q: event.target.value }))}
                 placeholder="Sale number or customer"
                 maxLength={100}
                 className="w-full h-10 pl-9 pr-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-accent)]"
@@ -254,9 +240,7 @@ export function SalesPage() {
               type="date"
               value={draft.to}
               min={draft.from || undefined}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, to: event.target.value }))
-              }
+              onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))}
               className="w-full h-10 px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-accent)]"
             />
           </label>
@@ -305,7 +289,10 @@ export function SalesPage() {
       {error && (
         <div className="p-4 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
           <div className="flex items-start gap-3">
-            <AlertCircleIcon className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5" size={20} />
+            <AlertCircleIcon
+              className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5"
+              size={20}
+            />
             <div className="flex-1 min-w-0">
               <h2 className="text-sm font-semibold text-[color:var(--color-ink)]">
                 {error.status === 401 || error.status === 403
@@ -360,19 +347,38 @@ export function SalesPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[color:var(--color-subtle)] border-b border-[color:var(--color-border)]">
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Sale</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Customer</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Date</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">Total</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">Paid</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">Balance</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Status</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">Details</th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Sale
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Customer
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Date
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
+                    Total
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
+                    Paid
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
+                    Balance
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Status
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
+                    Details
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--color-border)]">
                 {rows.map((sale) => (
-                  <tr key={sale.id} className="hover:bg-[color:var(--color-subtle)]/50 transition-colors group">
+                  <tr
+                    key={sale.id}
+                    className="hover:bg-[color:var(--color-subtle)]/50 transition-colors group"
+                  >
                     <td className="py-4 px-4">
                       <Link
                         to={`/sales/${sale.id}`}
@@ -453,8 +459,8 @@ export function SalesPage() {
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <p className="text-xs font-medium text-[color:var(--color-muted)]">
-              Showing {rangeStart}–{rangeEnd} of {total} {total === 1 ? 'sale' : 'sales'} · open a sale
-              for items, payments and balance
+              Showing {rangeStart}–{rangeEnd} of {total} {total === 1 ? 'sale' : 'sales'} · open a
+              sale for items, payments and balance
             </p>
             {totalPages > 1 && (
               <div className="flex items-center gap-2">
@@ -496,7 +502,9 @@ function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
   const label = status === 'PAID' ? 'Paid' : status === 'PART_PAID' ? 'Partly paid' : 'Unpaid';
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-xs font-semibold ${classes}`}>
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-xs font-semibold ${classes}`}
+    >
       {label}
     </span>
   );

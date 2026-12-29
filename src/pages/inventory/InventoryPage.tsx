@@ -1,6 +1,7 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchProducts, fetchCategories, fetchBrands } from '../../lib/api/products';
+import * as productsApi from '../../lib/api/products';
 import { ApiError } from '../../lib/api/client';
 import { useAuth } from '../../app/auth/auth-context';
 import { formatNaira, getStockStatus } from '../../lib/utils/format';
@@ -25,6 +26,7 @@ const PACK_NAME_TABS: { label: string; value: PackName | 'ALL' }[] = [
 ];
 
 export function InventoryPage() {
+  const { fetchProducts, fetchCategories, fetchBrands } = useBusinessApi(productsApi);
   const { isOwner } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -83,12 +85,12 @@ export function InventoryPage() {
       }
     }
 
-    execute();
+    void execute();
 
     return () => {
       ignore = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, fetchBrands, fetchCategories, fetchProducts]);
 
   const handleRetry = useCallback(() => {
     setLoading(true);
@@ -148,9 +150,7 @@ export function InventoryPage() {
   };
 
   const hasActiveFilters =
-    searchQuery.trim().length > 0 ||
-    selectedPackTab !== 'ALL' ||
-    selectedCategoryId !== 'ALL';
+    searchQuery.trim().length > 0 || selectedPackTab !== 'ALL' || selectedCategoryId !== 'ALL';
 
   return (
     <div className="space-y-6">
@@ -180,7 +180,10 @@ export function InventoryPage() {
       {error && (
         <div className="p-4 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
           <div className="flex items-start gap-3">
-            <AlertCircleIcon className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5" size={20} />
+            <AlertCircleIcon
+              className="text-[color:var(--color-danger-ink)] shrink-0 mt-0.5"
+              size={20}
+            />
             <div className="flex-1 min-w-0">
               <h2 className="text-sm font-semibold text-[color:var(--color-ink)]">
                 {error.status === 401 || error.status === 403
@@ -207,7 +210,10 @@ export function InventoryPage() {
       {/* List Controls: Search & Category Dropdown */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
         <div className="sm:col-span-1 lg:col-span-8">
-          <label htmlFor="inventory-search" className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+          <label
+            htmlFor="inventory-search"
+            className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+          >
             Search
           </label>
           <div className="relative">
@@ -236,7 +242,10 @@ export function InventoryPage() {
         </div>
 
         <div className="sm:col-span-1 lg:col-span-4">
-          <label htmlFor="category-select" className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5">
+          <label
+            htmlFor="category-select"
+            className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+          >
             Category
           </label>
           <SheetSelect
@@ -299,12 +308,26 @@ export function InventoryPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[color:var(--color-subtle)] border-b border-[color:var(--color-border)]">
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Product</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Pack / Category</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Available</th>
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Pack price</th>
-                  {isOwner && <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Acquisition cost</th>}
-                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">Status</th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Product
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Pack / Category
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Available
+                  </th>
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Pack price
+                  </th>
+                  {isOwner && (
+                    <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                      Acquisition cost
+                    </th>
+                  )}
+                  <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
+                    Status
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[color:var(--color-border)]">
@@ -335,7 +358,11 @@ export function InventoryPage() {
                       </td>
                       <td className="py-4 px-4 text-sm text-[color:var(--color-muted)]">
                         <div>{p.packName}</div>
-                        {categoryName && <div className="text-xs text-[color:var(--color-quiet)]">{categoryName}</div>}
+                        {categoryName && (
+                          <div className="text-xs text-[color:var(--color-quiet)]">
+                            {categoryName}
+                          </div>
+                        )}
                       </td>
                       <td className="py-4 px-4 text-sm font-medium text-[color:var(--color-ink)]">
                         {p.stockPacks} {p.stockPacks === 1 ? 'pack' : 'packs'}
@@ -346,7 +373,13 @@ export function InventoryPage() {
                       {isOwner && (
                         <td className="py-4 px-4 text-sm">
                           <CostStatusBadge
-                            label={p.stockPacks === 0 ? 'No stock' : p.costPerPack === null ? 'Missing cost' : 'Valued'}
+                            label={
+                              p.stockPacks === 0
+                                ? 'No stock'
+                                : p.costPerPack === null
+                                  ? 'Missing cost'
+                                  : 'Valued'
+                            }
                             missing={p.stockPacks > 0 && p.costPerPack === null}
                           />
                         </td>
@@ -394,7 +427,13 @@ export function InventoryPage() {
                   {isOwner && (
                     <div className="pt-2 text-xs">
                       <CostStatusBadge
-                        label={p.stockPacks === 0 ? 'No stock' : p.costPerPack === null ? 'Missing cost' : 'Valued'}
+                        label={
+                          p.stockPacks === 0
+                            ? 'No stock'
+                            : p.costPerPack === null
+                              ? 'Missing cost'
+                              : 'Valued'
+                        }
                         missing={p.stockPacks > 0 && p.costPerPack === null}
                       />
                     </div>
@@ -407,7 +446,8 @@ export function InventoryPage() {
           {/* Summary & Secondary Action */}
           <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <p className="text-xs font-medium text-[color:var(--color-muted)]">
-              {filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'} · stock shared with the online store
+              {filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'} ·
+              stock shared with the online store
             </p>
             <div>
               <Link
@@ -424,7 +464,11 @@ export function InventoryPage() {
   );
 }
 
-function StatusBadge({ status }: { status: { label: string; tone: 'in-stock' | 'low-stock' | 'out-of-stock' } }) {
+function StatusBadge({
+  status,
+}: {
+  status: { label: string; tone: 'in-stock' | 'low-stock' | 'out-of-stock' };
+}) {
   if (status.tone === 'out-of-stock') {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] text-xs font-semibold bg-[color:var(--color-danger-bg)] text-[color:var(--color-danger-ink)]">

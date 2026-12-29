@@ -1,3 +1,4 @@
+import { BusinessSwitcher } from './BusinessSwitcher';
 import { Link } from 'react-router-dom';
 import { LogOutIcon, MoonIcon, ShoppingBagIcon, SunIcon } from '../ui/Icons';
 import { BackNavigation } from '../ui/BackNavigation';
@@ -52,6 +53,9 @@ export function AppHeader({
             )}
           </div>
 
+          <div className="lg:hidden min-w-0 flex-1 max-w-48">
+            <BusinessSwitcher />
+          </div>
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <span
               className="hidden sm:inline max-w-[180px] truncate text-sm font-normal text-[color:var(--color-muted)]"
@@ -63,9 +67,7 @@ export function AppHeader({
               type="button"
               onClick={toggleTheme}
               className="w-11 h-11 lg:w-10 lg:h-10 rounded-[8px] flex items-center justify-center border border-[color:var(--color-border)] bg-[color:var(--color-surface)] hover:bg-[color:var(--color-subtle)] text-[color:var(--color-ink)] transition-colors"
-              aria-label={
-                theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'
-              }
+              aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
             >
               {theme === 'light' ? <MoonIcon size={18} /> : <SunIcon size={18} />}
             </button>

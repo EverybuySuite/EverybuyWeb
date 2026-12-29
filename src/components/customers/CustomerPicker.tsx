@@ -27,7 +27,7 @@ export function CustomerPicker({
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const selectedCustomer = useMemo(
-    () => (value ? customers.find((customer) => customer.id === value) ?? null : null),
+    () => (value ? (customers.find((customer) => customer.id === value) ?? null) : null),
     [customers, value],
   );
 

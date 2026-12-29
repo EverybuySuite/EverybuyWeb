@@ -12,10 +12,7 @@ interface CustomerBalanceLineProps {
  * Customers tab. A missing balance renders no line at all, so an unavailable
  * figure is never mistaken for a settled account.
  */
-export function CustomerBalanceLine({
-  balance,
-  className = '',
-}: CustomerBalanceLineProps) {
+export function CustomerBalanceLine({ balance, className = '' }: CustomerBalanceLineProps) {
   if (balance === null || balance === undefined) return null;
   if (typeof balance === 'string' && balance.trim() === '') return null;
 
@@ -27,9 +24,7 @@ export function CustomerBalanceLine({
   return (
     <span
       className={`mt-0.5 block text-[13px] leading-snug ${
-        owes
-          ? 'text-[color:var(--color-warning-ink)]'
-          : 'text-[color:var(--color-muted)]'
+        owes ? 'text-[color:var(--color-warning-ink)]' : 'text-[color:var(--color-muted)]'
       } ${className}`}
     >
       {owes ? `Owes ${formatNaira(balance)}` : 'No balance'}

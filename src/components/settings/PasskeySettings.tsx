@@ -206,25 +206,28 @@ export function PasskeySettings({ twoFactorEnabled }: PasskeySettingsProps) {
           Passkeys
         </h2>
         <span className="inline-flex shrink-0 items-center rounded-[4px] px-2 py-0.5 text-[11px] font-semibold bg-[color:var(--color-subtle)] text-[color:var(--color-muted)]">
-          {passkeys && passkeys.length > 0
-            ? `${passkeys.length} registered`
-            : 'None registered'}
+          {passkeys && passkeys.length > 0 ? `${passkeys.length} registered` : 'None registered'}
         </span>
       </div>
       <p className="mt-1 text-xs text-[color:var(--color-muted)]">
-        Sign in with your fingerprint, face, device PIN, or a security key
-        instead of typing your password. Passkeys are separate from
-        authenticator-app 2FA.
+        Sign in with your fingerprint, face, device PIN, or a security key instead of typing your
+        password. Passkeys are separate from authenticator-app 2FA.
       </p>
 
       {notice && (
-        <div role="status" className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-success-bg)] p-3 text-xs text-[color:var(--color-success-ink)]">
+        <div
+          role="status"
+          className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-success-bg)] p-3 text-xs text-[color:var(--color-success-ink)]"
+        >
           <CheckCircleIcon size={16} className="mt-0.5 shrink-0" />
           <span>{notice}</span>
         </div>
       )}
       {actionError && (
-        <div role="alert" className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)]">
+        <div
+          role="alert"
+          className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)]"
+        >
           <AlertCircleIcon size={16} className="mt-0.5 shrink-0" />
           <span>{actionError}</span>
         </div>
@@ -234,8 +237,8 @@ export function PasskeySettings({ twoFactorEnabled }: PasskeySettingsProps) {
         <div className="mt-4 flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-warning-bg)] p-3 text-xs text-[color:var(--color-warning-ink)]">
           <AlertCircleIcon size={16} className="mt-0.5 shrink-0" />
           <span>
-            This browser or connection does not support passkeys. Use a current
-            browser over HTTPS (or localhost) to add or use one.
+            This browser or connection does not support passkeys. Use a current browser over HTTPS
+            (or localhost) to add or use one.
           </span>
         </div>
       ) : (
@@ -266,8 +269,8 @@ export function PasskeySettings({ twoFactorEnabled }: PasskeySettingsProps) {
       )}
 
       <p className="mt-2 text-[11px] text-[color:var(--color-muted)]">
-        Your browser will ask you to confirm with your device before anything
-        is saved. The passkey stays on your device or password manager.
+        Your browser will ask you to confirm with your device before anything is saved. The passkey
+        stays on your device or password manager.
       </p>
 
       <div className="mt-5">
@@ -278,7 +281,10 @@ export function PasskeySettings({ twoFactorEnabled }: PasskeySettingsProps) {
             <div className="h-14 animate-pulse rounded-[8px] bg-[color:var(--color-subtle)]" />
           </div>
         ) : listError ? (
-          <div role="alert" className="flex flex-col items-start gap-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)] sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="alert"
+            className="flex flex-col items-start gap-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)] sm:flex-row sm:items-center sm:justify-between"
+          >
             <span className="flex gap-2">
               <AlertCircleIcon size={16} className="mt-0.5 shrink-0" />
               {listError}
@@ -292,7 +298,10 @@ export function PasskeySettings({ twoFactorEnabled }: PasskeySettingsProps) {
             </button>
           </div>
         ) : passkeys && passkeys.length > 0 ? (
-          <ul className="divide-y divide-[color:var(--color-border)]" aria-label="Registered passkeys">
+          <ul
+            className="divide-y divide-[color:var(--color-border)]"
+            aria-label="Registered passkeys"
+          >
             {passkeys.map((passkey) => {
               const details = [
                 formatPasskeyDate(passkey.createdAt),
@@ -375,9 +384,7 @@ export function PasskeySettings({ twoFactorEnabled }: PasskeySettingsProps) {
           </ul>
         ) : (
           <div className="rounded-[8px] border border-dashed border-[color:var(--color-border)] p-4 text-center">
-            <p className="text-xs font-semibold text-[color:var(--color-ink)]">
-              No passkeys yet
-            </p>
+            <p className="text-xs font-semibold text-[color:var(--color-ink)]">No passkeys yet</p>
             <p className="mt-1 text-[11px] text-[color:var(--color-muted)]">
               Add one above to sign in without typing your password.
             </p>
@@ -391,8 +398,8 @@ export function PasskeySettings({ twoFactorEnabled }: PasskeySettingsProps) {
           description={
             <>
               <p>
-                “{passkeyLabel(deleteTarget)}” will be removed from your account
-                and can no longer sign you in.
+                “{passkeyLabel(deleteTarget)}” will be removed from your account and can no longer
+                sign you in.
               </p>
               {onlyPasskey ? (
                 <p className="font-semibold text-[color:var(--color-warning-ink)]">
@@ -412,7 +419,10 @@ export function PasskeySettings({ twoFactorEnabled }: PasskeySettingsProps) {
           onCancel={closeDelete}
         >
           {deleteError && (
-            <div role="alert" className="flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)]">
+            <div
+              role="alert"
+              className="flex gap-2 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-danger-bg)] p-3 text-xs text-[color:var(--color-danger-ink)]"
+            >
               <AlertCircleIcon size={16} className="mt-0.5 shrink-0" />
               <span>{deleteError}</span>
             </div>

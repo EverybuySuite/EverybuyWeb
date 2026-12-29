@@ -1,5 +1,6 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useState } from 'react';
-import { createCustomer } from '../../lib/api/customers';
+import * as customersApi from '../../lib/api/customers';
 import { ApiError } from '../../lib/api/client';
 import type { Customer } from '../../types/customer';
 import { AlertCircleIcon, XIcon } from '../ui/Icons';
@@ -10,6 +11,7 @@ interface AddCustomerModalProps {
 }
 
 export function AddCustomerModal({ onClose, onCreated }: AddCustomerModalProps) {
+  const { createCustomer } = useBusinessApi(customersApi);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -47,13 +49,14 @@ export function AddCustomerModal({ onClose, onCreated }: AddCustomerModalProps) 
       if (apiErr?.status === 403) {
         setError('Forbidden: your account does not have staff access.');
       } else if (apiErr?.status === 400) {
-        setError(apiErr.message || 'The customer details were rejected. Check the name and phone number.');
+        setError(
+          apiErr.message || 'The customer details were rejected. Check the name and phone number.',
+        );
       } else if (apiErr?.status === 429) {
         setError('Too many requests. Wait a moment and try again.');
       } else {
         setError(
-          apiErr?.message ||
-            'Unable to add the customer. Check your connection and try again.',
+          apiErr?.message || 'Unable to add the customer. Check your connection and try again.',
         );
       }
     } finally {
@@ -78,10 +81,7 @@ export function AddCustomerModal({ onClose, onCreated }: AddCustomerModalProps) 
       >
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-[color:var(--color-border)]">
           <div>
-            <h2
-              id="add-customer-title"
-              className="text-lg font-bold text-[color:var(--color-ink)]"
-            >
+            <h2 id="add-customer-title" className="text-lg font-bold text-[color:var(--color-ink)]">
               Add customer
             </h2>
             <p className="mt-1 text-xs text-[color:var(--color-muted)]">
@@ -127,7 +127,8 @@ export function AddCustomerModal({ onClose, onCreated }: AddCustomerModalProps) 
               htmlFor="customer-phone"
               className="block text-xs font-semibold text-[color:var(--color-ink)]"
             >
-              Phone number <span className="font-normal text-[color:var(--color-muted)]">(optional)</span>
+              Phone number{' '}
+              <span className="font-normal text-[color:var(--color-muted)]">(optional)</span>
             </label>
             <input
               id="customer-phone"
@@ -148,7 +149,8 @@ export function AddCustomerModal({ onClose, onCreated }: AddCustomerModalProps) 
               htmlFor="customer-address"
               className="block text-xs font-semibold text-[color:var(--color-ink)]"
             >
-              Address <span className="font-normal text-[color:var(--color-muted)]">(optional)</span>
+              Address{' '}
+              <span className="font-normal text-[color:var(--color-muted)]">(optional)</span>
             </label>
             <input
               id="customer-address"

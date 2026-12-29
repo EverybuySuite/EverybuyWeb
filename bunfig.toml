@@ -1,0 +1,12 @@
+[lint]
+rules = { "typescript/no-floating-promises" = "error" }
+
+[fmt]
+ignorePatterns = ["**/*.md"]
+singleQuote = true
+trailingComma = "all"
+printWidth = 100
+
+[test]
+preload = ["./src/test-setup.ts"]
+root = "./src"

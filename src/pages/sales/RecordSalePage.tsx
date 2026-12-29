@@ -1,19 +1,23 @@
+import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../../types/product';
 import type { Customer, CustomerListItem } from '../../types/customer';
-import type {
-  PaymentMethod,
-  SaleUnit,
-  CreateSaleResult,
-} from '../../types/sale';
-import { fetchProducts } from '../../lib/api/products';
-import { fetchCustomers } from '../../lib/api/customers';
-import { createSale } from '../../lib/api/sales';
+import type { PaymentMethod, SaleUnit, CreateSaleResult } from '../../types/sale';
+import * as productsApi from '../../lib/api/products';
+import * as customersApi from '../../lib/api/customers';
+import * as salesApi from '../../lib/api/sales';
 import { toKobo, fromKobo } from '../../lib/utils/money';
 import { formatNaira } from '../../lib/utils/format';
 import { matchesSearch } from '../../lib/utils/search';
-import { defaultUnitPrice, minimumUnitPrice, hasStockForQuantity, isSaleUnitAvailable, maxSaleQuantity, packsForQuantity } from '../../lib/sales/cart';
+import {
+  defaultUnitPrice,
+  minimumUnitPrice,
+  hasStockForQuantity,
+  isSaleUnitAvailable,
+  maxSaleQuantity,
+  packsForQuantity,
+} from '../../lib/sales/cart';
 import { ApiError } from '../../lib/api/client';
 import { SheetSelect } from '../../components/ui/SheetSelect';
 import { CustomerPicker } from '../../components/customers/CustomerPicker';
@@ -48,6 +52,9 @@ function unitLabel(unit: SaleUnit): string {
 }
 
 export function RecordSalePage() {
+  const { fetchCustomers } = useBusinessApi(customersApi);
+  const { fetchProducts } = useBusinessApi(productsApi);
+  const { createSale } = useBusinessApi(salesApi);
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<CustomerListItem[]>([]);
   const [loadingData, setLoadingData] = useState<boolean>(true);
@@ -94,7 +101,7 @@ export function RecordSalePage() {
     } catch {
       // Keep the current list; cash sales do not require customer data.
     }
-  }, []);
+  }, [fetchCustomers]);
 
   useEffect(() => {
     let ignore = false;
@@ -129,12 +136,12 @@ export function RecordSalePage() {
       setLoadingData(false);
     }
 
-    loadInitialData();
+    void loadInitialData();
 
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [fetchCustomers, fetchProducts]);
 
   const productMap = useMemo(() => {
     const map = new Map<string, Product>();
@@ -142,10 +149,7 @@ export function RecordSalePage() {
     return map;
   }, [products]);
 
-  const activeCustomers = useMemo(
-    () => customers.filter((c) => c.active),
-    [customers],
-  );
+  const activeCustomers = useMemo(() => customers.filter((c) => c.active), [customers]);
 
   const selectedCustomer = useMemo(
     () => activeCustomers.find((c) => c.id === customerId) ?? null,
@@ -157,11 +161,7 @@ export function RecordSalePage() {
     const query = searchTerm.trim();
     if (!query) return [];
     return products
-      .filter(
-        (p) =>
-          p.active &&
-          matchesSearch([p.name, p.size ?? ''].join(' '), query),
-      )
+      .filter((p) => p.active && matchesSearch([p.name, p.size ?? ''].join(' '), query))
       .slice(0, 8);
   }, [products, searchTerm]);
 
@@ -190,10 +190,7 @@ export function RecordSalePage() {
   const packsDemandedByProduct = useMemo(() => {
     const map = new Map<string, number>();
     for (const line of lines) {
-      map.set(
-        line.productId,
-        (map.get(line.productId) ?? 0) + line.packsRequired,
-      );
+      map.set(line.productId, (map.get(line.productId) ?? 0) + line.packsRequired);
     }
     return map;
   }, [lines]);
@@ -203,19 +200,20 @@ export function RecordSalePage() {
     [lines],
   );
 
-  const linePriceIssues = lines.some((line) => !AMOUNT_PAID_PATTERN.test(line.unitPrice) || toKobo(line.unitPrice || '0') < toKobo(minimumUnitPrice(line.product, line.unit)));
+  const linePriceIssues = lines.some(
+    (line) =>
+      !AMOUNT_PAID_PATTERN.test(line.unitPrice) ||
+      toKobo(line.unitPrice || '0') < toKobo(minimumUnitPrice(line.product, line.unit)),
+  );
   const amountPaidTrimmed = amountPaid.trim();
   // An empty field means nothing is paid yet, which the backend accepts as "0".
-  const amountPaidValid =
-    amountPaidTrimmed === '' || AMOUNT_PAID_PATTERN.test(amountPaidTrimmed);
+  const amountPaidValid = amountPaidTrimmed === '' || AMOUNT_PAID_PATTERN.test(amountPaidTrimmed);
   const amountPaidKobo = amountPaidValid
     ? toKobo(amountPaidTrimmed === '' ? '0' : amountPaidTrimmed)
     : null;
-  const balanceKobo =
-    amountPaidKobo !== null ? totalKobo - amountPaidKobo : null;
+  const balanceKobo = amountPaidKobo !== null ? totalKobo - amountPaidKobo : null;
   const isCreditSale = balanceKobo !== null && balanceKobo > 0n;
-  const amountPaidExceedsTotal =
-    amountPaidKobo !== null && amountPaidKobo > totalKobo;
+  const amountPaidExceedsTotal = amountPaidKobo !== null && amountPaidKobo > totalKobo;
 
   /*
    * The backend requires `method` to be `cash` and `reference` to be empty
@@ -286,7 +284,10 @@ export function RecordSalePage() {
       }
 
       if (product.stockPacks < 1) return prev;
-      return [...prev, { productId: product.id, unit: 'Pack', quantity: 1, unitPrice: product.retailPrice }];
+      return [
+        ...prev,
+        { productId: product.id, unit: 'Pack', quantity: 1, unitPrice: product.retailPrice },
+      ];
     });
   };
 
@@ -302,11 +303,15 @@ export function RecordSalePage() {
               const product = productMap.get(item.productId);
               if (!product) return item;
               return {
-              ...item,
-              quantity: Math.max(
-                1,
-                Math.min(MAX_QUANTITY, maxSaleQuantity(product, item.unit), Math.floor(safeQuantity)),
-              ),
+                ...item,
+                quantity: Math.max(
+                  1,
+                  Math.min(
+                    MAX_QUANTITY,
+                    maxSaleQuantity(product, item.unit),
+                    Math.floor(safeQuantity),
+                  ),
+                ),
               };
             })()
           : item,
@@ -317,12 +322,15 @@ export function RecordSalePage() {
   const handleChangeUnit = (index: number, unit: SaleUnit) => {
     setSubmitError(null);
     setConflictMessage(null);
-    setItems((prev) => prev.map((item, itemIndex) => {
-      if (itemIndex !== index) return item;
-      const product = productMap.get(item.productId);
-      if (!product || (!isSaleUnitAvailable(product, unit) || maxSaleQuantity(product, unit) < 1)) return item;
-      return { ...item, unit, unitPrice: defaultUnitPrice(product, unit) };
-    }));
+    setItems((prev) =>
+      prev.map((item, itemIndex) => {
+        if (itemIndex !== index) return item;
+        const product = productMap.get(item.productId);
+        if (!product || !isSaleUnitAvailable(product, unit) || maxSaleQuantity(product, unit) < 1)
+          return item;
+        return { ...item, unit, unitPrice: defaultUnitPrice(product, unit) };
+      }),
+    );
   };
 
   const handleRemoveItem = (index: number) => {
@@ -346,10 +354,7 @@ export function RecordSalePage() {
       lastSaleAt: null,
       totalPurchases: '0.00',
     };
-    setCustomers((current) => [
-      listItem,
-      ...current.filter((entry) => entry.id !== customer.id),
-    ]);
+    setCustomers((current) => [listItem, ...current.filter((entry) => entry.id !== customer.id)]);
     setCustomerId(customer.id);
     setSubmitError(null);
     setConflictMessage(null);
@@ -363,7 +368,8 @@ export function RecordSalePage() {
     if (lines.some((line) => !Number.isInteger(line.quantity) || line.quantity < 1)) {
       return 'Every item needs a whole quantity of at least 1.';
     }
-    if (linePriceIssues) return 'Enter a valid unit price at or above the configured minimum for every item.';
+    if (linePriceIssues)
+      return 'Enter a valid unit price at or above the configured minimum for every item.';
     if (stockIssues.length > 0) {
       return stockIssues[0];
     }
@@ -398,10 +404,7 @@ export function RecordSalePage() {
           quantity: line.quantity,
           unitPrice: line.unitPrice,
         }))
-        .sort(
-          (a, b) =>
-            a.productId.localeCompare(b.productId) || a.unit.localeCompare(b.unit),
-        ),
+        .sort((a, b) => a.productId.localeCompare(b.productId) || a.unit.localeCompare(b.unit)),
       customerId: customerId || null,
       amountPaid: amountPaidTrimmed || '0',
       method: effectiveMethod,
@@ -432,14 +435,14 @@ export function RecordSalePage() {
       requestIdRef.current = null;
       setResult(saleResult);
       // Stock and customer balances changed; refresh both for the next sale.
-      refreshProducts();
+      void refreshProducts();
       void refreshCustomers();
     } catch (err: unknown) {
       const apiErr = err instanceof ApiError ? err : null;
       if (apiErr?.status === 409) {
         // Insufficient stock, inactive product, or an idempotency conflict.
         setConflictMessage(apiErr.message);
-        refreshProducts();
+        void refreshProducts();
       } else if (apiErr?.status === 404) {
         setSubmitError(
           'A product or customer in this sale no longer exists. Refresh the page and try again.',
@@ -508,9 +511,7 @@ export function RecordSalePage() {
               size={24}
             />
             <div>
-              <h1 className="text-xl font-bold text-[color:var(--color-ink)]">
-                Sale recorded
-              </h1>
+              <h1 className="text-xl font-bold text-[color:var(--color-ink)]">Sale recorded</h1>
               <p className="text-sm text-[color:var(--color-muted)]">
                 Stock has been deducted and the sale is in the sales history.
                 {result.replayed
@@ -523,9 +524,7 @@ export function RecordSalePage() {
           <dl className="divide-y divide-[color:var(--color-border)] text-sm">
             <div className="flex justify-between py-2.5">
               <dt className="text-[color:var(--color-muted)]">Items</dt>
-              <dd className="font-semibold text-[color:var(--color-ink)]">
-                {result.items.length}
-              </dd>
+              <dd className="font-semibold text-[color:var(--color-ink)]">{result.items.length}</dd>
             </div>
             <div className="flex justify-between py-2.5">
               <dt className="text-[color:var(--color-muted)]">Total</dt>
@@ -535,9 +534,7 @@ export function RecordSalePage() {
             </div>
             <div className="flex justify-between py-2.5">
               <dt className="text-[color:var(--color-muted)]">Amount paid</dt>
-              <dd className="font-semibold text-[color:var(--color-ink)]">
-                {formatNaira(paid)}
-              </dd>
+              <dd className="font-semibold text-[color:var(--color-ink)]">{formatNaira(paid)}</dd>
             </div>
             {result.payment[0] && (
               <div className="flex justify-between py-2.5">
@@ -548,9 +545,7 @@ export function RecordSalePage() {
                     : result.payment[0].method === 'transfer'
                       ? 'Bank transfer'
                       : 'POS'}
-                  {result.payment[0].reference
-                    ? ` · ${result.payment[0].reference}`
-                    : ''}
+                  {result.payment[0].reference ? ` · ${result.payment[0].reference}` : ''}
                 </dd>
               </div>
             )}
@@ -569,9 +564,7 @@ export function RecordSalePage() {
             {customer && (
               <div className="flex justify-between py-2.5">
                 <dt className="text-[color:var(--color-muted)]">Customer</dt>
-                <dd className="font-semibold text-[color:var(--color-ink)]">
-                  {customer.name}
-                </dd>
+                <dd className="font-semibold text-[color:var(--color-ink)]">{customer.name}</dd>
               </div>
             )}
           </dl>
@@ -615,7 +608,7 @@ export function RecordSalePage() {
             <h2 className="text-lg font-bold text-[color:var(--color-ink)]">Items in this sale</h2>
 
             {/* Product search */}
-              <div className="space-y-1.5">
+            <div className="space-y-1.5">
               <label
                 htmlFor="sale-product-search"
                 className="block text-xs font-semibold text-[color:var(--color-ink)]"
@@ -649,7 +642,9 @@ export function RecordSalePage() {
                       <button
                         key={p.id}
                         type="button"
-                        aria-label={p.stockPacks > 0 ? `Add ${p.name} to sale` : `${p.name}, out of stock`}
+                        aria-label={
+                          p.stockPacks > 0 ? `Add ${p.name} to sale` : `${p.name}, out of stock`
+                        }
                         disabled={p.stockPacks === 0}
                         onClick={() => handleAddItem(p)}
                         className={`group w-full flex items-center justify-between gap-3 px-4 py-3 text-left border-b border-[color:var(--color-border)] last:border-b-0 transition-colors ${p.stockPacks > 0 ? 'hover:bg-[color:var(--color-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--color-accent)]' : 'opacity-70 cursor-not-allowed'}`}
@@ -659,11 +654,20 @@ export function RecordSalePage() {
                             {p.name}
                             {p.size ? ` · ${p.size}` : ''}
                           </p>
-                          <p className={`text-xs mt-1 ${p.stockPacks === 0 ? 'text-[color:var(--color-danger-ink)]' : p.stockPacks <= 5 ? 'text-[color:var(--color-warning-ink)]' : 'text-[color:var(--color-muted)]'}`}>
-                            {p.stockPacks === 0 ? 'Out of stock' : `${formatNaira(p.retailPrice)}/pack · ${p.stockPacks} left`}
+                          <p
+                            className={`text-xs mt-1 ${p.stockPacks === 0 ? 'text-[color:var(--color-danger-ink)]' : p.stockPacks <= 5 ? 'text-[color:var(--color-warning-ink)]' : 'text-[color:var(--color-muted)]'}`}
+                          >
+                            {p.stockPacks === 0
+                              ? 'Out of stock'
+                              : `${formatNaira(p.retailPrice)}/pack · ${p.stockPacks} left`}
                           </p>
                         </div>
-                        <span aria-hidden="true" className="w-10 h-10 shrink-0 rounded-full inline-flex items-center justify-center bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)] group-disabled:bg-[color:var(--color-subtle)] group-disabled:text-[color:var(--color-muted)]"><PlusIcon size={20} /></span>
+                        <span
+                          aria-hidden="true"
+                          className="w-10 h-10 shrink-0 rounded-full inline-flex items-center justify-center bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)] group-disabled:bg-[color:var(--color-subtle)] group-disabled:text-[color:var(--color-muted)]"
+                        >
+                          <PlusIcon size={20} />
+                        </span>
                       </button>
                     ))
                   )}
@@ -680,8 +684,7 @@ export function RecordSalePage() {
               <div className="space-y-3">
                 {lines.map((line, index) => {
                   const insufficient =
-                    (packsDemandedByProduct.get(line.productId) ?? 0) >
-                    line.product.stockPacks;
+                    (packsDemandedByProduct.get(line.productId) ?? 0) > line.product.stockPacks;
 
                   return (
                     <div
@@ -690,18 +693,54 @@ export function RecordSalePage() {
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[color:var(--color-ink)] break-words">{line.product.name}{line.product.size ? ` · ${line.product.size}` : ''}</p>
-                          <p className="text-xs text-[color:var(--color-muted)] mt-1">{line.unit === 'Bag' ? `${formatNaira(line.unitPrice)} per bag` : `${formatNaira(line.unitPrice)} each`} · {line.product.stockPacks} packs available</p>
-                          {line.product.costPerPack === null && <p role="status" className="mt-1 text-xs font-medium text-[color:var(--color-warning-ink)]">Acquisition cost missing. An owner will need to review this sale before profit is available.</p>}
+                          <p className="text-sm font-semibold text-[color:var(--color-ink)] break-words">
+                            {line.product.name}
+                            {line.product.size ? ` · ${line.product.size}` : ''}
+                          </p>
+                          <p className="text-xs text-[color:var(--color-muted)] mt-1">
+                            {line.unit === 'Bag'
+                              ? `${formatNaira(line.unitPrice)} per bag`
+                              : `${formatNaira(line.unitPrice)} each`}{' '}
+                            · {line.product.stockPacks} packs available
+                          </p>
+                          {line.product.costPerPack === null && (
+                            <p
+                              role="status"
+                              className="mt-1 text-xs font-medium text-[color:var(--color-warning-ink)]"
+                            >
+                              Acquisition cost missing. An owner will need to review this sale
+                              before profit is available.
+                            </p>
+                          )}
                         </div>
-                        <button type="button" aria-label={`Remove ${line.product.name}`} onClick={() => handleRemoveItem(index)} className="w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-full text-[color:var(--color-muted)] hover:bg-[color:var(--color-subtle)] hover:text-[color:var(--color-danger-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--color-accent)]"><TrashIcon size={18} /></button>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${line.product.name}`}
+                          onClick={() => handleRemoveItem(index)}
+                          className="w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-full text-[color:var(--color-muted)] hover:bg-[color:var(--color-subtle)] hover:text-[color:var(--color-danger-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--color-accent)]"
+                        >
+                          <TrashIcon size={18} />
+                        </button>
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <div className="inline-flex rounded-[8px] border border-[color:var(--color-border)] p-1 bg-[color:var(--color-subtle)]">
-                          {(['Pack', 'Half Bag', 'Bag'] as const).filter((unit) => isSaleUnitAvailable(line.product, unit)).map((unit) => {
-                            const disabled = maxSaleQuantity(line.product, unit) < 1;
-                            return <button key={unit} type="button" disabled={disabled} aria-pressed={line.unit === unit} onClick={() => handleChangeUnit(index, unit)} className={`min-h-[36px] px-3 rounded-[6px] text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed ${line.unit === unit ? 'bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)]' : 'text-[color:var(--color-ink)]'}`}>{unit}</button>;
-                          })}
+                          {(['Pack', 'Half Bag', 'Bag'] as const)
+                            .filter((unit) => isSaleUnitAvailable(line.product, unit))
+                            .map((unit) => {
+                              const disabled = maxSaleQuantity(line.product, unit) < 1;
+                              return (
+                                <button
+                                  key={unit}
+                                  type="button"
+                                  disabled={disabled}
+                                  aria-pressed={line.unit === unit}
+                                  onClick={() => handleChangeUnit(index, unit)}
+                                  className={`min-h-[36px] px-3 rounded-[6px] text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed ${line.unit === unit ? 'bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)]' : 'text-[color:var(--color-ink)]'}`}
+                                >
+                                  {unit}
+                                </button>
+                              );
+                            })}
                         </div>
                         <div className="inline-flex items-center gap-1">
                           <button
@@ -713,7 +752,12 @@ export function RecordSalePage() {
                           >
                             <MinusIcon size={16} />
                           </button>
-                          <span aria-label={`Quantity of ${line.product.name} in ${unitLabel(line.unit)}s`} className="min-w-8 text-center text-sm font-semibold text-[color:var(--color-ink)]">{line.quantity}</span>
+                          <span
+                            aria-label={`Quantity of ${line.product.name} in ${unitLabel(line.unit)}s`}
+                            className="min-w-8 text-center text-sm font-semibold text-[color:var(--color-ink)]"
+                          >
+                            {line.quantity}
+                          </span>
                           <button
                             type="button"
                             aria-label="Increase quantity"
@@ -725,15 +769,55 @@ export function RecordSalePage() {
                           </button>
                         </div>
                       </div>
-                      <label className="block text-xs font-medium text-[color:var(--color-ink)]">Agreed unit price (₦) · minimum {formatNaira(minimumUnitPrice(line.product, line.unit))}<input inputMode="decimal" value={line.unitPrice} onChange={(event) => setItems((current) => current.map((entry, entryIndex) => entryIndex === index ? { ...entry, unitPrice: event.target.value } : entry))} className="mt-1 h-10 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-canvas)] px-3" aria-label={`Agreed unit price for ${line.product.name}`} /></label>
-                      {toKobo(line.unitPrice || '0') < toKobo(minimumUnitPrice(line.product, line.unit)) && <p role="alert" className="text-xs text-[color:var(--color-danger-ink)]">Price is below the configured minimum.</p>}
-                      {line.unitPrice !== defaultUnitPrice(line.product, line.unit) && <p className="text-xs text-[color:var(--color-warning-ink)]">Negotiated price</p>}
-                      {maxSaleQuantity(line.product, 'Bag') < 1 && <p className="text-xs text-[color:var(--color-muted)]">Not enough packs for a bag.</p>}
-                      <p className={`text-right text-sm font-bold ${insufficient ? 'text-[color:var(--color-danger-ink)]' : 'text-[color:var(--color-ink)]'}`}>{formatNaira(fromKobo(line.lineTotalKobo))}</p>
+                      <label className="block text-xs font-medium text-[color:var(--color-ink)]">
+                        Agreed unit price (₦) · minimum{' '}
+                        {formatNaira(minimumUnitPrice(line.product, line.unit))}
+                        <input
+                          inputMode="decimal"
+                          value={line.unitPrice}
+                          onChange={(event) =>
+                            setItems((current) =>
+                              current.map((entry, entryIndex) =>
+                                entryIndex === index
+                                  ? { ...entry, unitPrice: event.target.value }
+                                  : entry,
+                              ),
+                            )
+                          }
+                          className="mt-1 h-10 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-canvas)] px-3"
+                          aria-label={`Agreed unit price for ${line.product.name}`}
+                        />
+                      </label>
+                      {toKobo(line.unitPrice || '0') <
+                        toKobo(minimumUnitPrice(line.product, line.unit)) && (
+                        <p role="alert" className="text-xs text-[color:var(--color-danger-ink)]">
+                          Price is below the configured minimum.
+                        </p>
+                      )}
+                      {line.unitPrice !== defaultUnitPrice(line.product, line.unit) && (
+                        <p className="text-xs text-[color:var(--color-warning-ink)]">
+                          Negotiated price
+                        </p>
+                      )}
+                      {maxSaleQuantity(line.product, 'Bag') < 1 && (
+                        <p className="text-xs text-[color:var(--color-muted)]">
+                          Not enough packs for a bag.
+                        </p>
+                      )}
+                      <p
+                        className={`text-right text-sm font-bold ${insufficient ? 'text-[color:var(--color-danger-ink)]' : 'text-[color:var(--color-ink)]'}`}
+                      >
+                        {formatNaira(fromKobo(line.lineTotalKobo))}
+                      </p>
                     </div>
                   );
                 })}
-                <div className="flex items-center justify-between border-t border-[color:var(--color-border)] pt-4"><span className="text-sm font-semibold text-[color:var(--color-ink)]">Total</span><span className="text-xl font-bold text-[color:var(--color-ink)]">{formatNaira(fromKobo(totalKobo))}</span></div>
+                <div className="flex items-center justify-between border-t border-[color:var(--color-border)] pt-4">
+                  <span className="text-sm font-semibold text-[color:var(--color-ink)]">Total</span>
+                  <span className="text-xl font-bold text-[color:var(--color-ink)]">
+                    {formatNaira(fromKobo(totalKobo))}
+                  </span>
+                </div>
               </div>
             )}
           </section>
@@ -871,9 +955,7 @@ export function RecordSalePage() {
         <aside className="lg:sticky lg:top-6">
           {conflictMessage ? (
             <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 space-y-3">
-              <h2 className="text-lg font-bold text-[color:var(--color-ink)]">
-                Save blocked
-              </h2>
+              <h2 className="text-lg font-bold text-[color:var(--color-ink)]">Save blocked</h2>
               <p className="text-sm text-[color:var(--color-muted)]">
                 {conflictMessage === 'Insufficient stock' ||
                 conflictMessage.toLowerCase().includes('insufficient stock')
@@ -884,7 +966,7 @@ export function RecordSalePage() {
                 type="button"
                 onClick={() => {
                   setConflictMessage(null);
-                  refreshProducts();
+                  void refreshProducts();
                 }}
                 className="inline-flex items-center gap-1.5 h-9 px-4 rounded-[8px] font-semibold text-xs bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)] hover:bg-[color:var(--color-accent-hover)] transition-colors"
               >
@@ -894,16 +976,12 @@ export function RecordSalePage() {
             </div>
           ) : (
             <div className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 space-y-4">
-              <h2 className="text-lg font-bold text-[color:var(--color-ink)]">
-                Sale summary
-              </h2>
+              <h2 className="text-lg font-bold text-[color:var(--color-ink)]">Sale summary</h2>
 
               <dl className="space-y-2.5 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-[color:var(--color-muted)]">Items</dt>
-                  <dd className="font-semibold text-[color:var(--color-ink)]">
-                    {lines.length}
-                  </dd>
+                  <dd className="font-semibold text-[color:var(--color-ink)]">{lines.length}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-[color:var(--color-muted)]">Total</dt>
@@ -914,9 +992,7 @@ export function RecordSalePage() {
                 <div className="flex justify-between">
                   <dt className="text-[color:var(--color-muted)]">Amount paid</dt>
                   <dd className="font-semibold text-[color:var(--color-ink)]">
-                    {amountPaidKobo !== null
-                      ? formatNaira(fromKobo(amountPaidKobo))
-                      : '—'}
+                    {amountPaidKobo !== null ? formatNaira(fromKobo(amountPaidKobo)) : '—'}
                   </dd>
                 </div>
                 <div className="flex justify-between">

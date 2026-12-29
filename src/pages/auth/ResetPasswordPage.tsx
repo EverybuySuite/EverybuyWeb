@@ -3,10 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { resetPassword } from '../../lib/api/auth';
 import { ApiError } from '../../lib/api/client';
 import { AuthShell } from '../../components/auth/AuthShell';
-import {
-  AlertCircleIcon,
-  CheckCircleIcon,
-} from '../../components/ui/Icons';
+import { AlertCircleIcon, CheckCircleIcon } from '../../components/ui/Icons';
 
 const MIN_PASSWORD = 12;
 const MAX_PASSWORD = 128;
@@ -53,9 +50,7 @@ export function ResetPasswordPage() {
     if (submitting) return;
 
     if (password.length < MIN_PASSWORD || password.length > MAX_PASSWORD) {
-      setError(
-        `The password must be between ${MIN_PASSWORD} and ${MAX_PASSWORD} characters.`,
-      );
+      setError(`The password must be between ${MIN_PASSWORD} and ${MAX_PASSWORD} characters.`);
       return;
     }
     if (password !== confirm) {
@@ -80,9 +75,7 @@ export function ResetPasswordPage() {
   if (invalidLink && !done) {
     return (
       <AuthShell>
-        <h1 className="text-xl font-semibold tracking-tight">
-          Reset link not valid
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight">Reset link not valid</h1>
         <p className="mt-2 text-sm text-[color:var(--color-muted)]">
           {linkError === 'INVALID_TOKEN'
             ? 'This reset link is invalid or has expired.'
@@ -116,9 +109,7 @@ export function ResetPasswordPage() {
   if (done) {
     return (
       <AuthShell>
-        <h1 className="text-xl font-semibold tracking-tight">
-          Password updated
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight">Password updated</h1>
         <p className="mt-2 text-sm text-[color:var(--color-muted)]">
           Sign in with your new password. Other sessions were signed out.
         </p>
@@ -141,9 +132,7 @@ export function ResetPasswordPage() {
 
   return (
     <AuthShell>
-      <h1 className="text-xl font-semibold tracking-tight">
-        Choose a new password
-      </h1>
+      <h1 className="text-xl font-semibold tracking-tight">Choose a new password</h1>
       <p className="mt-2 text-sm text-[color:var(--color-muted)]">
         Use at least {MIN_PASSWORD} characters.
       </p>
