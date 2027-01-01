@@ -2,6 +2,7 @@ import { useBusinessApi } from '../../lib/hooks/useBusinessApi';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as reportsApi from '../../lib/api/reports';
+import * as productsApi from '../../lib/api/products';
 import { ApiError } from '../../lib/api/client';
 import {
   currentLagosMonth,
@@ -18,6 +19,8 @@ import {
   RefreshCwIcon,
 } from '../../components/ui/Icons';
 import type { DailyOverview, MonthlyReport, ProfitReport } from '../../types/report';
+import { baseUnitLabel, formatUnitQuantity } from '../../lib/units';
+import type { Product } from '../../types/product';
 
 const MONTH_PATTERN = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -191,10 +194,12 @@ function ReportError({
 
 function DailyOverviewPanel() {
   const { fetchDailyOverview } = useBusinessApi(reportsApi);
+  const { fetchProducts } = useBusinessApi(productsApi);
   const [report, setReport] = useState<DailyOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ message: string; status?: number } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [products, setProducts] = useState<Product[]>([]);
 
   useEffect(() => {
     let ignore = false;
@@ -203,9 +208,13 @@ function DailyOverviewPanel() {
       setLoading(true);
       setError(null);
       try {
-        const result = await fetchDailyOverview();
+        const [result, productRows] = await Promise.all([
+          fetchDailyOverview(),
+          fetchProducts({ limit: 100 }),
+        ]);
         if (ignore) return;
         setReport(result);
+        setProducts(productRows);
       } catch (err: unknown) {
         if (ignore) return;
         if (err instanceof ApiError) {
@@ -224,7 +233,7 @@ function DailyOverviewPanel() {
     return () => {
       ignore = true;
     };
-  }, [reloadKey, fetchDailyOverview]);
+  }, [reloadKey, fetchDailyOverview, fetchProducts]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -365,7 +374,14 @@ function DailyOverviewPanel() {
                               : 'text-[color:var(--color-warning-ink)]'
                           }`}
                         >
-                          {product.packsAvailable} {product.packsAvailable === 1 ? 'pack' : 'packs'}
+                          {formatUnitQuantity(
+                            product.packsAvailable,
+                            baseUnitLabel(
+                              products.find((row) => row.id === product.productId) ?? {
+                                baseUnit: 'pack',
+                              },
+                            ),
+                          )}
                         </span>
                       </Link>
                     </li>
@@ -406,11 +422,13 @@ function MonthlyReportPanel({
   onMonthChange: (month: string) => void;
 }) {
   const { fetchMonthlyReport } = useBusinessApi(reportsApi);
+  const { fetchProducts } = useBusinessApi(productsApi);
   const thisMonth = useMemo(() => currentLagosMonth(), []);
   const [report, setReport] = useState<MonthlyReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ message: string; status?: number } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [products, setProducts] = useState<Product[]>([]);
 
   useEffect(() => {
     let ignore = false;
@@ -419,9 +437,13 @@ function MonthlyReportPanel({
       setLoading(true);
       setError(null);
       try {
-        const result = await fetchMonthlyReport(month);
+        const [result, productRows] = await Promise.all([
+          fetchMonthlyReport(month),
+          fetchProducts({ limit: 100 }),
+        ]);
         if (ignore) return;
         setReport(result);
+        setProducts(productRows);
       } catch (err: unknown) {
         if (ignore) return;
         if (err instanceof ApiError) {
@@ -440,7 +462,7 @@ function MonthlyReportPanel({
     return () => {
       ignore = true;
     };
-  }, [month, reloadKey, fetchMonthlyReport]);
+  }, [month, reloadKey, fetchMonthlyReport, fetchProducts]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -497,7 +519,7 @@ function MonthlyReportPanel({
               <div className="px-5 py-4 border-b border-[color:var(--color-border)]">
                 <h2 className="text-sm font-bold text-[color:var(--color-ink)]">Product sales</h2>
                 <p className="text-xs text-[color:var(--color-muted)] mt-1">
-                  Bags and packs sold during {formatMonthLabel(report.month)}.
+                  Product units sold during {formatMonthLabel(report.month)}.
                 </p>
               </div>
 
@@ -527,13 +549,13 @@ function MonthlyReportPanel({
                             Product
                           </th>
                           <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
-                            Bags
+                            Larger unit
                           </th>
                           <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
-                            Packs
+                            Base units
                           </th>
                           <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)] text-right">
-                            Total packs
+                            Total base units
                           </th>
                         </tr>
                       </thead>
@@ -544,13 +566,31 @@ function MonthlyReportPanel({
                               {product.productName}
                             </td>
                             <td className="py-3 px-4 text-sm text-[color:var(--color-muted)] text-right">
-                              {product.bagsSold.toLocaleString()}
+                              {formatUnitQuantity(
+                                product.bagsSold,
+                                products.find((row) => row.id === product.productId)?.packName ??
+                                  'larger units',
+                              )}
                             </td>
                             <td className="py-3 px-4 text-sm text-[color:var(--color-muted)] text-right">
-                              {product.retailPacksSold.toLocaleString()}
+                              {formatUnitQuantity(
+                                product.retailPacksSold,
+                                baseUnitLabel(
+                                  products.find((row) => row.id === product.productId) ?? {
+                                    baseUnit: 'pack',
+                                  },
+                                ),
+                              )}
                             </td>
                             <td className="py-3 px-4 text-sm font-semibold text-[color:var(--color-ink)] text-right">
-                              {product.totalPacksSold.toLocaleString()}
+                              {formatUnitQuantity(
+                                product.totalPacksSold,
+                                baseUnitLabel(
+                                  products.find((row) => row.id === product.productId) ?? {
+                                    baseUnit: 'pack',
+                                  },
+                                ),
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -566,11 +606,30 @@ function MonthlyReportPanel({
                         </p>
                         <div className="flex items-center justify-between gap-3 text-xs text-[color:var(--color-muted)] mt-2">
                           <span>
-                            {product.bagsSold.toLocaleString()} bags ·{' '}
-                            {product.retailPacksSold.toLocaleString()} packs
+                            {formatUnitQuantity(
+                              product.bagsSold,
+                              products.find((row) => row.id === product.productId)?.packName ??
+                                'larger units',
+                            )}{' '}
+                            ·{' '}
+                            {formatUnitQuantity(
+                              product.retailPacksSold,
+                              baseUnitLabel(
+                                products.find((row) => row.id === product.productId) ?? {
+                                  baseUnit: 'pack',
+                                },
+                              ),
+                            )}
                           </span>
                           <span className="font-semibold text-[color:var(--color-ink)]">
-                            {product.totalPacksSold.toLocaleString()} packs
+                            {formatUnitQuantity(
+                              product.totalPacksSold,
+                              baseUnitLabel(
+                                products.find((row) => row.id === product.productId) ?? {
+                                  baseUnit: 'pack',
+                                },
+                              ),
+                            )}
                           </span>
                         </div>
                       </div>
@@ -584,7 +643,8 @@ function MonthlyReportPanel({
               <div className="px-5 py-4 border-b border-[color:var(--color-border)]">
                 <h2 className="text-sm font-bold text-[color:var(--color-ink)]">Closing stock</h2>
                 <p className="text-xs text-[color:var(--color-muted)] mt-1">
-                  Pack balance at the end of {formatMonthLabel(report.month)}, not current stock.
+                  Base-unit balance at the end of {formatMonthLabel(report.month)}, not current
+                  stock.
                 </p>
               </div>
 
@@ -605,7 +665,14 @@ function MonthlyReportPanel({
                         {product.productName}
                       </p>
                       <p className="text-sm text-[color:var(--color-muted)] shrink-0">
-                        {product.closingPacks.toLocaleString()} packs
+                        {formatUnitQuantity(
+                          product.closingPacks,
+                          baseUnitLabel(
+                            products.find((row) => row.id === product.productId) ?? {
+                              baseUnit: 'pack',
+                            },
+                          ),
+                        )}
                       </p>
                     </li>
                   ))}

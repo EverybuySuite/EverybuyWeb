@@ -5,6 +5,7 @@ import * as productsApi from '../../lib/api/products';
 import { ApiError } from '../../lib/api/client';
 import { useAuth } from '../../app/auth/auth-context';
 import { formatNaira, getStockStatus } from '../../lib/utils/format';
+import { baseUnitLabel, formatUnitQuantity, productPackDescription } from '../../lib/units';
 import { matchesSearch } from '../../lib/utils/search';
 import { SheetSelect } from '../../components/ui/SheetSelect';
 import {
@@ -14,16 +15,7 @@ import {
   RefreshCwIcon,
   AlertCircleIcon,
 } from '../../components/ui/Icons';
-import type { Product, Category, Brand, PackName } from '../../types/product';
-
-// Predefined pack name filters that align with design categories and backend enum
-const PACK_NAME_TABS: { label: string; value: PackName | 'ALL' }[] = [
-  { label: 'All products', value: 'ALL' },
-  { label: 'Diapers', value: 'Small Pack' },
-  { label: 'Baby wipes', value: 'Wipes' },
-  { label: 'Sanitary pads', value: 'Pad' },
-  { label: 'Tissue', value: 'Tissue' },
-];
+import type { Product, Category, Brand } from '../../types/product';
 
 export function InventoryPage() {
   const { fetchProducts, fetchCategories, fetchBrands } = useBusinessApi(productsApi);
@@ -37,7 +29,7 @@ export function InventoryPage() {
 
   // Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPackTab, setSelectedPackTab] = useState<PackName | 'ALL'>('ALL');
+  const [selectedPackTab, setSelectedPackTab] = useState<string>('ALL');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('ALL');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -148,6 +140,17 @@ export function InventoryPage() {
     setSelectedPackTab('ALL');
     setSelectedCategoryId('ALL');
   };
+
+  const packTabs = useMemo(
+    () => [
+      { label: 'All products', value: 'ALL' },
+      ...[...new Set(products.map((product) => product.packName).filter(Boolean))].map((pack) => ({
+        label: pack!,
+        value: pack!,
+      })),
+    ],
+    [products],
+  );
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 || selectedPackTab !== 'ALL' || selectedCategoryId !== 'ALL';
@@ -266,7 +269,7 @@ export function InventoryPage() {
 
       {/* Filter Tabs / Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-2 px-2 no-scrollbar">
-        {PACK_NAME_TABS.map((tab) => {
+        {packTabs.map((tab) => {
           const isActive = selectedPackTab === tab.value;
           return (
             <button
@@ -312,7 +315,7 @@ export function InventoryPage() {
                     Product
                   </th>
                   <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
-                    Pack / Category
+                    Units / Category
                   </th>
                   <th className="py-3 px-4 text-xs font-medium text-[color:var(--color-muted)]">
                     Available
@@ -357,7 +360,8 @@ export function InventoryPage() {
                         )}
                       </td>
                       <td className="py-4 px-4 text-sm text-[color:var(--color-muted)]">
-                        <div>{p.packName}</div>
+                        <div>{productPackDescription(p)}</div>
+                        <div className="text-xs">Base unit: {baseUnitLabel(p)}</div>
                         {categoryName && (
                           <div className="text-xs text-[color:var(--color-quiet)]">
                             {categoryName}
@@ -365,7 +369,7 @@ export function InventoryPage() {
                         )}
                       </td>
                       <td className="py-4 px-4 text-sm font-medium text-[color:var(--color-ink)]">
-                        {p.stockPacks} {p.stockPacks === 1 ? 'pack' : 'packs'}
+                        {formatUnitQuantity(p.stockPacks, baseUnitLabel(p))}
                       </td>
                       <td className="py-4 px-4 text-sm font-medium text-[color:var(--color-ink)]">
                         {formatNaira(p.retailPrice)}
@@ -413,15 +417,18 @@ export function InventoryPage() {
                     {p.piecesPerPack && ` · ${p.piecesPerPack} pieces`}
                   </div>
                   <div className="text-xs font-medium text-[color:var(--color-muted)] mt-1">
-                    {p.packName}
+                    {productPackDescription(p)}
+                    {` · ${baseUnitLabel(p)}`}
                     {brandName ? ` · ${brandName}` : ''}
                     {categoryName ? ` · ${categoryName}` : ''}
                   </div>
                   <div className="text-xl font-semibold text-[color:var(--color-ink)] mt-3">
-                    Available: {p.stockPacks} {p.stockPacks === 1 ? 'pack' : 'packs'}
+                    Available: {formatUnitQuantity(p.stockPacks, baseUnitLabel(p))}
                   </div>
                   <div className="text-xs font-medium text-[color:var(--color-muted)] border-t border-[color:var(--color-border)] pt-2 mt-3 flex items-center justify-between">
-                    <span>Pack price: {formatNaira(p.retailPrice)}</span>
+                    <span>
+                      {baseUnitLabel(p)} price: {formatNaira(p.retailPrice)}
+                    </span>
                     <StatusBadge status={status} />
                   </div>
                   {isOwner && (

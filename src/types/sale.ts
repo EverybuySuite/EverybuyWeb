@@ -4,7 +4,7 @@ import type { StockMovement } from './stock';
  * Selling unit for a sale line. A 'Bag' holds the product's packsPerBag packs;
  * the backend multiplies its quantity by that value to reach packs.
  */
-export type SaleUnit = 'Bag' | 'Half Bag' | 'Pack';
+export type SaleUnit = string;
 
 /** Payment methods stored by the backend (`payment_method` enum). */
 export type PaymentMethod = 'cash' | 'transfer' | 'pos';

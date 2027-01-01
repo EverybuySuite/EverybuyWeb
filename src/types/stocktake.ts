@@ -32,7 +32,9 @@ export interface StockTakeItem {
   id: string;
   productId: string;
   productName: string;
-  packName: PackName;
+  baseUnit?: string;
+  packName: PackName | null;
+  packSize?: number | null;
   size: string | null;
   packsPerBag: number;
   costPerPack: string | null;

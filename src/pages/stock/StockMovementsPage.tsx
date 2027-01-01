@@ -9,6 +9,7 @@ import { StockAdjustmentModal } from '../../components/stock/StockAdjustmentModa
 import { SheetSelect } from '../../components/ui/SheetSelect';
 import { formatMovementDate, formatMovementLabel } from '../../lib/utils/format';
 import { matchesSearch } from '../../lib/utils/search';
+import { baseUnitLabel, formatUnitQuantity } from '../../lib/units';
 import {
   SearchIcon,
   AlertCircleIcon,
@@ -325,7 +326,7 @@ export function StockMovementsPage() {
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Product</th>
                   <th className="py-3 px-4">Movement</th>
-                  <th className="py-3 px-4 text-right">Packs</th>
+                  <th className="py-3 px-4 text-right">Base units</th>
                   <th className="py-3 px-4">Reference</th>
                 </tr>
               </thead>
@@ -403,7 +404,10 @@ export function StockMovementsPage() {
                           : 'text-[color:var(--color-ink)]'
                       }`}
                     >
-                      {isPositive ? `+${m.changePacks}` : `${m.changePacks}`} packs
+                      {formatUnitQuantity(
+                        m.changePacks,
+                        product ? baseUnitLabel(product) : 'units',
+                      )}
                     </span>
                   </div>
 

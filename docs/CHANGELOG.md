@@ -1,3 +1,9 @@
+# 2027-01-01 — User-defined product units and pack conversions
+
+- Updated product setup to accept custom base-unit and larger-pack labels, positive pack sizes, prior-label suggestions, and an explicit single-unit option.
+- Updated receiving, stock adjustments, sales, stocktakes, inventory, product details, movements, low-stock reporting, and monthly displays to use the product's actual unit labels and conversions.
+- Added unit conversion and display-format tests for custom units and single-unit products.
+
 # 2026-12-28 — W-10 through W-12 · Business settings, team roles and final checks
 
 - Kept account security, passkey, and two-factor routes global. Account settings explain that deleting an account is blocked while the user owns an active business, and direct users to transfer ownership or archive the business first. Added an owner-only close action for the active business.

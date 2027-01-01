@@ -6,6 +6,8 @@ import * as stockApi from '../../lib/api/stock';
 import type { UpdatedProductStock } from '../../types/stock';
 import { ApiError } from '../../lib/api/client';
 import { AlertCircleIcon, XIcon } from '../ui/Icons';
+import { baseUnitLabel, formatUnitQuantity, unitOptions } from '../../lib/units';
+import { SheetSelect } from '../ui/SheetSelect';
 
 interface StockAdjustmentModalProps {
   product: Product;
@@ -21,6 +23,7 @@ const MAX_QUANTITY = 1_000_000;
 export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjustmentModalProps) {
   const { createStockAdjustment } = useBusinessApi(stockApi);
   const [quantity, setQuantity] = useState<string>('');
+  const [unit, setUnit] = useState<string>(baseUnitLabel(product));
   const [sign, setSign] = useState<AdjustmentSign>('Add');
   const [note, setNote] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -41,11 +44,11 @@ export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjus
     setSubmitError(null);
 
     if (quantity.trim() === '' || !Number.isInteger(parsedQuantity)) {
-      setSubmitError('Enter a whole number of packs.');
+      setSubmitError(`Enter a whole number of ${unit}.`);
       return;
     }
     if (parsedQuantity < 1 || parsedQuantity > MAX_QUANTITY) {
-      setSubmitError(`Quantity must be between 1 and ${MAX_QUANTITY.toLocaleString()} packs.`);
+      setSubmitError(`Quantity must be between 1 and ${MAX_QUANTITY.toLocaleString()} ${unit}.`);
       return;
     }
     if (note.trim().length === 0) {
@@ -73,7 +76,7 @@ export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjus
         requestId: requestIdRef.current,
         productId: product.id,
         changePack: sign,
-        unit: 'Pack',
+        unit,
         quantity: parsedQuantity,
         note: note.trim(),
       });
@@ -108,7 +111,10 @@ export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjus
   const currentPacks = product.stockPacks || 0;
   const showProjected =
     quantity.trim() !== '' && Number.isInteger(parsedQuantity) && parsedQuantity >= 1;
-  const projected = isSub ? currentPacks - parsedQuantity : currentPacks + parsedQuantity;
+  const conversion = unit === product.packName ? (product.packSize ?? product.packsPerBag) : 1;
+  const projected = isSub
+    ? currentPacks - parsedQuantity * conversion
+    : currentPacks + parsedQuantity * conversion;
   const invalidProjected = showProjected && projected < 0;
 
   return (
@@ -196,7 +202,19 @@ export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjus
               htmlFor="adjust-quantity"
               className="block text-xs font-semibold text-[color:var(--color-ink)]"
             >
-              Quantity (packs)
+              Unit
+            </label>
+            <SheetSelect
+              label="Adjustment unit"
+              value={unit}
+              onChange={setUnit}
+              options={unitOptions(product).map((option) => ({ value: option, label: option }))}
+            />
+            <label
+              htmlFor="adjust-quantity"
+              className="mt-3 block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
+            >
+              Quantity ({unit})
             </label>
             <input
               id="adjust-quantity"
@@ -243,7 +261,7 @@ export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjus
           <div className="px-4 py-3 rounded-[8px] bg-[color:var(--color-subtle)] text-xs text-[color:var(--color-muted)]">
             Current stock:{' '}
             <span className="font-semibold text-[color:var(--color-ink)]">
-              {currentPacks.toLocaleString()} packs
+              {formatUnitQuantity(currentPacks, baseUnitLabel(product))}
             </span>
             {showProjected && (
               <>
@@ -255,7 +273,7 @@ export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjus
                       : 'text-[color:var(--color-ink)]'
                   }`}
                 >
-                  {projected.toLocaleString()} packs
+                  {formatUnitQuantity(projected, baseUnitLabel(product))}
                 </span>
               </>
             )}
@@ -292,8 +310,8 @@ export function StockAdjustmentModal({ product, onClose, onSuccess }: StockAdjus
               {submitting
                 ? 'Saving…'
                 : isSub
-                  ? `Remove ${parsedQuantity > 0 ? parsedQuantity.toLocaleString() : ''} packs`
-                  : `Add ${parsedQuantity > 0 ? parsedQuantity.toLocaleString() : ''} packs`}
+                  ? `Remove ${parsedQuantity > 0 ? formatUnitQuantity(parsedQuantity, unit) : unit}`
+                  : `Add ${parsedQuantity > 0 ? formatUnitQuantity(parsedQuantity, unit) : unit}`}
             </button>
           </div>
         </form>

@@ -9,6 +9,13 @@ import { CheckCircleIcon, AlertCircleIcon, RefreshCwIcon } from '../../component
 import { ApiError } from '../../lib/api/client';
 import { formatNaira } from '../../lib/utils/format';
 import { SheetSelect } from '../../components/ui/SheetSelect';
+import {
+  baseUnitLabel,
+  formatUnitQuantity,
+  packSizeValue,
+  productPackDescription,
+  unitOptions,
+} from '../../lib/units';
 
 // Matches the backend createStockSchema: quantity is an integer from 1 to 1,000,000.
 const MAX_QUANTITY = 1_000_000;
@@ -31,9 +38,9 @@ export function ReceiveStockPage() {
   // Form states
   const [selectedProductId, setSelectedProductId] = useState<string>(initialProductId);
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>('');
-  const [bags, setBags] = useState<string>('0');
-  const [loosePacks, setLoosePacks] = useState<string>('0');
-  /** What was paid per pack. The receipt is sent with unit 'Pack'. */
+  const [quantity, setQuantity] = useState<string>('');
+  const [selectedUnit, setSelectedUnit] = useState<string>('');
+  /** What was paid per selected unit. */
   const [unitCost, setUnitCost] = useState<string>('');
 
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -96,12 +103,12 @@ export function ReceiveStockPage() {
   }, [initialProductId, fetchProducts, fetchSuppliers]);
 
   const selectedProduct = products.find((p) => p.id === selectedProductId);
-  const packsPerBag = selectedProduct?.packsPerBag ?? 1;
-
-  const bagCount = Math.max(0, parseInt(bags, 10) || 0);
-  const looseCount = Math.max(0, parseInt(loosePacks, 10) || 0);
-  const totalPacksFromBags = bagCount * packsPerBag;
-  const totalPacksToAdd = totalPacksFromBags + looseCount;
+  const availableUnits = selectedProduct ? unitOptions(selectedProduct) : [];
+  const activeUnit = availableUnits.includes(selectedUnit) ? selectedUnit : availableUnits[0] || '';
+  const selectedQuantity = Math.max(0, parseInt(quantity, 10) || 0);
+  const selectedUnitSize =
+    selectedProduct && activeUnit === selectedProduct.packName ? packSizeValue(selectedProduct) : 1;
+  const totalPacksToAdd = selectedQuantity * selectedUnitSize;
 
   const unitCostTrimmed = unitCost.trim();
   const unitCostValid = UNIT_COST_PATTERN.test(unitCostTrimmed);
@@ -119,19 +126,21 @@ export function ReceiveStockPage() {
     }
 
     if (totalPacksToAdd <= 0) {
-      setSubmitError('Please specify at least 1 bag or loose pack to receive.');
+      setSubmitError('Please specify at least 1 unit to receive.');
       return;
     }
 
     if (totalPacksToAdd > MAX_QUANTITY) {
       setSubmitError(
-        `You can receive up to ${MAX_QUANTITY.toLocaleString()} packs at a time. Reduce the quantity to continue.`,
+        `You can receive up to ${MAX_QUANTITY.toLocaleString()} base units at a time. Reduce the quantity to continue.`,
       );
       return;
     }
 
     if (!unitCostValid) {
-      setSubmitError('Enter the cost per pack, greater than zero with at most 2 decimal places.');
+      setSubmitError(
+        'Enter the cost per selected unit, greater than zero with at most 2 decimal places.',
+      );
       return;
     }
 
@@ -140,8 +149,8 @@ export function ReceiveStockPage() {
     const payload = JSON.stringify({
       productId: selectedProductId,
       type: 'Receipt',
-      unit: 'Pack',
-      quantity: totalPacksToAdd,
+      unit: activeUnit,
+      quantity: selectedQuantity,
       supplierId: supplierIdNum && !isNaN(supplierIdNum) ? supplierIdNum : null,
       unitCost: unitCostTrimmed,
     });
@@ -156,10 +165,8 @@ export function ReceiveStockPage() {
         requestId: requestIdRef.current.id,
         productId: selectedProductId,
         type: 'Receipt',
-        // The form combines bags and loose packs, so the receipt is sent
-        // as a single pack-denominated quantity.
-        unit: 'Pack',
-        quantity: totalPacksToAdd,
+        unit: activeUnit,
+        quantity: selectedQuantity,
         supplierId: supplierIdNum && !isNaN(supplierIdNum) ? supplierIdNum : undefined,
         unitCost: unitCostTrimmed,
       });
@@ -169,8 +176,10 @@ export function ReceiveStockPage() {
 
       const newBalance = result.updateProduct[0]?.stockPacks;
       setSuccessMessage(
-        `Received ${totalPacksToAdd} packs for ${selectedProduct?.name || 'product'}.` +
-          (typeof newBalance === 'number' ? ` New stock balance: ${newBalance} packs.` : ''),
+        `Received ${formatUnitQuantity(selectedQuantity, activeUnit)} for ${selectedProduct?.name || 'product'}.` +
+          (typeof newBalance === 'number'
+            ? ` New stock balance: ${formatUnitQuantity(newBalance, baseUnitLabel(selectedProduct!))}.`
+            : ''),
       );
 
       // Redirect after brief delay
@@ -234,7 +243,7 @@ export function ReceiveStockPage() {
           Receive stock
         </h1>
         <p className="text-sm text-[color:var(--color-muted)]">
-          Record bags and loose packs from a purchase.
+          Record stock using the product's base unit or configured larger pack.
         </p>
       </div>
 
@@ -318,54 +327,48 @@ export function ReceiveStockPage() {
               options={products.map((p) => ({
                 value: p.id,
                 label: p.name,
-                sublabel: `${p.size ? `${p.size} · ` : ''}${p.packsPerBag} packs/bag · ${p.stockPacks} packs in stock`,
+                sublabel: `${p.size ? `${p.size} · ` : ''}${productPackDescription(p)} · ${formatUnitQuantity(p.stockPacks, baseUnitLabel(p))} in stock`,
               }))}
             />
           </div>
 
-          {/* Quantities: Sealed bags & Loose packs */}
+          {/* Quantity and unit */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label
-                htmlFor="receive-bags"
+                htmlFor="receive-unit"
                 className="block text-xs font-semibold text-[color:var(--color-ink)]"
               >
-                Sealed bags
+                Unit to receive
               </label>
-              <input
-                id="receive-bags"
-                type="number"
-                min="0"
-                max={MAX_QUANTITY}
-                step="1"
-                value={bags}
-                onChange={(e) => setBags(e.target.value)}
-                className="w-full h-11 px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-ink)] focus:outline-none focus:border-[color:var(--color-accent)]"
+              <SheetSelect
+                id="receive-unit"
+                label="Unit to receive"
+                value={activeUnit}
+                onChange={setSelectedUnit}
+                options={availableUnits.map((unit) => ({ value: unit, label: unit }))}
               />
-              <span className="text-[11px] text-[color:var(--color-muted)]">
-                Each bag contains {packsPerBag} packs
-              </span>
             </div>
 
             <div className="space-y-1.5">
               <label
-                htmlFor="receive-loose"
+                htmlFor="receive-quantity"
                 className="block text-xs font-semibold text-[color:var(--color-ink)]"
               >
-                Loose packs
+                Quantity
               </label>
               <input
-                id="receive-loose"
+                id="receive-quantity"
                 type="number"
                 min="0"
                 max={MAX_QUANTITY}
                 step="1"
-                value={loosePacks}
-                onChange={(e) => setLoosePacks(e.target.value)}
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
                 className="w-full h-11 px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-ink)] focus:outline-none focus:border-[color:var(--color-accent)]"
               />
               <span className="text-[11px] text-[color:var(--color-muted)]">
-                Individual loose units
+                Whole {activeUnit || 'units'} only
               </span>
             </div>
           </div>
@@ -376,7 +379,7 @@ export function ReceiveStockPage() {
               htmlFor="receive-unit-cost"
               className="block text-xs font-semibold text-[color:var(--color-ink)]"
             >
-              Cost per pack (₦)
+              Cost per {activeUnit || 'unit'} (₦)
             </label>
             <input
               id="receive-unit-cost"
@@ -389,7 +392,7 @@ export function ReceiveStockPage() {
               className="w-full h-11 px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-ink)] focus:outline-none focus:border-[color:var(--color-accent)]"
             />
             <span className="block text-[11px] text-[color:var(--color-muted)]">
-              What you paid for one pack. For a bag, divide the bag price by {packsPerBag} packs.
+              What you paid for one selected unit.
               {totalCostPreview !== null
                 ? ` Total cost: ${formatNaira(String(totalCostPreview))}.`
                 : ''}
@@ -409,11 +412,13 @@ export function ReceiveStockPage() {
             />
             <div className="text-xs space-y-0.5 text-[color:var(--color-accent-ink)]">
               <div className="font-semibold text-sm">
-                {bagCount > 0 ? `${bagCount} bags × ${packsPerBag} packs` : '0 bags'}
-                {looseCount > 0 ? ` + ${looseCount} loose packs` : ''} = {totalPacksToAdd} packs
+                {formatUnitQuantity(selectedQuantity, activeUnit || 'unit')} ={' '}
+                {formatUnitQuantity(totalPacksToAdd, baseUnitLabel(selectedProduct!))}
               </div>
               <p className="opacity-90">
-                The receipt adds {totalPacksToAdd} packs to this product's stock balance.
+                The receipt adds{' '}
+                {formatUnitQuantity(totalPacksToAdd, baseUnitLabel(selectedProduct!))} to this
+                product's stock balance.
               </p>
             </div>
           </div>
@@ -429,7 +434,7 @@ export function ReceiveStockPage() {
           </Link>
           <button
             type="submit"
-            disabled={submitting || totalPacksToAdd <= 0 || totalPacksToAdd > MAX_QUANTITY}
+            disabled={submitting || selectedQuantity <= 0 || totalPacksToAdd > MAX_QUANTITY}
             className="inline-flex items-center gap-2 h-11 px-6 rounded-[8px] font-semibold text-sm bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)] hover:bg-[color:var(--color-accent-hover)] transition-colors disabled:opacity-50"
           >
             {submitting && <RefreshCwIcon size={16} className="animate-spin" />}

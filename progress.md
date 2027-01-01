@@ -17,8 +17,8 @@
 --------------------------------------------------------------------------------
 
 #### Summary Snapshot
-*   **Total Planned Tasks:** 12
-*   **Completed:** 11
+*   **Total Planned Tasks:** 13
+*   **Completed:** 12
 *   **Working:** 0
 *   **Blocked:** 0
 *   **Not Started:** 0
@@ -61,6 +61,11 @@
 | W-12 | Two-business browser verification, multi-tab test & final build checks | W-11 | blocked | Verify with a user belonging to Business A (`manager`) and Business B (`owner`): switching updates Inventory, Sales, Customers, Stocktakes, Expenses, Reports, Audit, Settings, and Team with zero leaked cached rows; two open tabs stay isolated; signup + email verification + invite acceptance + caps + sole-owner deletion block all work cleanly; light/dark themes preserved. Pass `bun check`, `bun lint`, `bun fmt --check`, `bun test`, and `vite build` with zero errors/warnings. | All required checks pass (126 tests, zero warnings). Automated tests cover tab-scoped selection, signup, invite acceptance, caps and cache cancellation. Live two-tab browser verification unavailable: no browser automation installed. |
 
 --------------------------------------------------------------------------------
+
+#### Phase 4 — User-defined units and pack conversions
+| ID | Feature / Task | Depends On | Status | Acceptance Criteria | Notes / Blockers |
+| -- | -------------- | ---------- | ------ | ------------------- | ---------------- |
+| W-13 | Align product, stock, stocktake and sales units with the finalized backend contract | W-12 | completed | Use user-selected base units and optional larger-pack labels/sizes; submit explicit unit labels; display actual labels across inventory, details, movements, sales, stocktakes, low-stock and reports; cover custom and single-unit cases with tests. | Added shared unit/conversion helpers, free-form product inputs with prior-label suggestions, dynamic stock/sale/count flows, and unit-format tests. Verified Bun checks and production build. |
 
 #### Blockers Log
 | Date | Task ID | Issue / Blocker | Needed Decision / Action | Resolution Status |

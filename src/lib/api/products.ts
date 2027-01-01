@@ -23,6 +23,9 @@ export async function fetchProducts(
   if (params.categoryId) query.set('categoryId', params.categoryId);
   if (params.brandId) query.set('brandId', params.brandId);
   if (params.packName) query.set('packName', params.packName);
+  if (params.baseUnit) query.set('baseUnit', params.baseUnit);
+  if (params.packSize !== undefined && params.packSize !== null)
+    query.set('packSize', String(params.packSize));
   if (params.size) query.set('size', params.size);
 
   const qs = query.toString();
