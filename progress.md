@@ -1,7 +1,7 @@
 # progress.md — Everybuy Web Multi-Tenant SaaS Migration Tracker
-**Last Updated:** 2026-12-28
-**Active Phase:** Phase 3 — Settings Split, Team/Roles UI & End-to-End Verification
-**Next Recommended Task:** Complete live two-tab browser verification
+**Last Updated:** 2027-01-01
+**Active Phase:** Phase 5 — Public landing page and documentation
+**Next Recommended Task:** Add confirmed support, Android release and legal URLs when available
 **Dependency Gate:** Backend S-23 completed and frozen contract verified.
 
 --------------------------------------------------------------------------------
@@ -17,8 +17,8 @@
 --------------------------------------------------------------------------------
 
 #### Summary Snapshot
-*   **Total Planned Tasks:** 13
-*   **Completed:** 12
+*   **Total Planned Tasks:** 14
+*   **Completed:** 13
 *   **Working:** 0
 *   **Blocked:** 0
 *   **Not Started:** 0
@@ -59,6 +59,11 @@
 | W-10 | Separate Account Settings from Business Settings & scope `ShopSettingsSection.tsx` | W-09 | completed | Keep `SecuritySettingsPage.tsx`, `PasskeySettings.tsx`, and `TwoFactorSettings.tsx` strictly global. Surface clear **sole-owner account-deletion block** message with guidance (promote/transfer or close business first). Scope `ShopSettingsSection.tsx` (plus owner-only close/archive business) to the active business and role. | Global account security remains under /settings/security. Settings explains server sole-owner deletion block; owner-only business close archives the selected business. |
 | W-11 | Update `TeamSection.tsx` & `StaffAccountModal.tsx` for 4 roles + 2-owner cap | W-10 | completed | Migrate team/member/invite UI onto the finalized Better Auth `organization` API contract for `owner`, `admin`, `manager`, `staff`. Hide unauthorized controls per role matrix (backend enforces security). Support owner-only promote `admin` -> `owner` (max 2 owners), demote/transfer ownership, and pending invite resend/cancel. | Organization roles, invite roles/resend/cancel and owner promotion/transfer are wired. Backend enforces role and two-owner limit. |
 | W-12 | Two-business browser verification, multi-tab test & final build checks | W-11 | blocked | Verify with a user belonging to Business A (`manager`) and Business B (`owner`): switching updates Inventory, Sales, Customers, Stocktakes, Expenses, Reports, Audit, Settings, and Team with zero leaked cached rows; two open tabs stay isolated; signup + email verification + invite acceptance + caps + sole-owner deletion block all work cleanly; light/dark themes preserved. Pass `bun check`, `bun lint`, `bun fmt --check`, `bun test`, and `vite build` with zero errors/warnings. | All required checks pass (126 tests, zero warnings). Automated tests cover tab-scoped selection, signup, invite acceptance, caps and cache cancellation. Live two-tab browser verification unavailable: no browser automation installed. |
+
+#### Phase 5 — Public landing page and documentation
+| ID | Feature / Task | Depends On | Status | Acceptance Criteria | Notes / Blockers |
+| -- | -------------- | ---------- | ------ | ------------------- | ---------------- |
+| W-14 | Add public Everybuy landing page and documentation section | W-13 | completed | Public `/` and `/docs/:slug` routes render without protected guards, explain only implemented product areas, support the existing theme system, provide mobile-friendly documentation navigation/search, and pass all repository checks. | Added route-level metadata and local structured guide content. Signup CTA uses the optional `VITE_PUBLIC_SIGNUP_ENABLED` flag and falls back to sign-in. No `public/_redirects` existed in this checkout; deployment-specific fallback rules remain outside this change. |
 
 --------------------------------------------------------------------------------
 
