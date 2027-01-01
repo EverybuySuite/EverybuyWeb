@@ -3,6 +3,12 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { BusinessRoute, GuestRoute, OwnerRoute, ProtectedRoute } from '../app/auth/RouteGuards';
 
 const SignUpPage = lazy(() => import('../pages/auth/SignUpPage'));
+const LandingPage = lazy(() =>
+  import('../pages/public/LandingPage').then((module) => ({ default: module.LandingPage })),
+);
+const DocsPage = lazy(() =>
+  import('../pages/public/DocsPage').then((module) => ({ default: module.DocsPage })),
+);
 const BusinessesPage = lazy(() => import('../pages/auth/BusinessesPage'));
 const InventoryLayout = lazy(() =>
   import('../components/layout/InventoryLayout').then((module) => ({
@@ -147,6 +153,10 @@ export function AppRouter() {
       <Routes>
         {/* Public routes: never wrapped in ProtectedRoute or the dashboard. */}
 
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/docs" element={<DocsPage />} />
+        <Route path="/docs/:slug" element={<DocsPage />} />
+
         <Route path="/accept-invite" element={<LegacyInviteRedirect />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -268,6 +278,8 @@ function LegacyInviteRedirect() {
 }
 
 function getPageTitle(pathname: string): string {
+  if (pathname === '/') return 'Everybuy — run your business clearly';
+  if (pathname === '/docs' || pathname.startsWith('/docs/')) return 'Everybuy docs';
   if (pathname === '/signup') return 'Create account';
   if (pathname === '/businesses') return 'Businesses';
   if (pathname === '/organization/accept-invitation') return 'Accept invitation';

@@ -1,3 +1,10 @@
+# 2027-01-01 — Public landing page and documentation
+
+- Added public `/` and `/docs` routes with a responsive Everybuy landing page, theme toggle, product overview, setup walkthrough, and clearly marked support, Android and legal placeholders.
+- Added structured local documentation guides for getting started, products and units, inventory, sales, customers, expenses, reports, activity, team settings and troubleshooting, with an accessible mobile drawer and guide search.
+- Kept public routes outside authenticated guards and business layouts. Public signup CTAs use `VITE_PUBLIC_SIGNUP_ENABLED=true` when available and otherwise fall back to sign-in; no internal data or unconfirmed contact details are exposed.
+- Verified `bun check --no-script`, `bun lint --no-script`, `bun fmt --check --no-script`, `bun test --no-script` (129 tests), and `bun run build` with zero errors or warnings.
+
 # 2027-01-01 — User-defined product units and pack conversions
 
 - Updated product setup to accept custom base-unit and larger-pack labels, positive pack sizes, prior-label suggestions, and an explicit single-unit option.
