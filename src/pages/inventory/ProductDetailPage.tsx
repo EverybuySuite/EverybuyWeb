@@ -6,6 +6,12 @@ import * as stockApi from '../../lib/api/stock';
 import { ApiError } from '../../lib/api/client';
 import { useAuth } from '../../app/auth/auth-context';
 import { formatNaira, formatMovementDate, formatMovementLabel } from '../../lib/utils/format';
+import {
+  baseUnitLabel,
+  formatUnitQuantity,
+  packSizeValue,
+  productPackDescription,
+} from '../../lib/units';
 import { AlertCircleIcon, RefreshCwIcon, SlidersIcon } from '../../components/ui/Icons';
 import type { Product, Category, Brand } from '../../types/product';
 import type { StockMovement } from '../../types/stock';
@@ -131,15 +137,14 @@ export function ProductDetailPage() {
     return brands.find((b) => b.id === product.brandId)?.name || '';
   }, [brands, product]);
 
-  // Breakdown of bags and loose packs
+  // Breakdown of the configured larger unit and loose base units.
   const stockBreakdown = useMemo(() => {
-    if (!product || product.packsPerBag <= 0) return '';
-    const bags = Math.floor(product.stockPacks / product.packsPerBag);
-    const loose = product.stockPacks % product.packsPerBag;
-    if (bags === 0) {
-      return `${loose} loose ${loose === 1 ? 'pack' : 'packs'}`;
-    }
-    return `${bags} ${bags === 1 ? 'bag' : 'bags'} + ${loose} ${loose === 1 ? 'pack' : 'packs'}`;
+    if (!product || !product.packName)
+      return formatUnitQuantity(product?.stockPacks ?? 0, baseUnitLabel(product!));
+    const size = packSizeValue(product);
+    const packs = Math.floor(product.stockPacks / size);
+    const loose = product.stockPacks % size;
+    return `${formatUnitQuantity(packs, product.packName)}${loose ? ` + ${formatUnitQuantity(loose, baseUnitLabel(product))}` : ''}`;
   }, [product]);
 
   const recentMovements = useMemo(
@@ -214,7 +219,7 @@ export function ProductDetailPage() {
             {product.name}
           </h1>
           <p className="text-sm text-[color:var(--color-muted)] mt-1">
-            {product.packName}
+            {productPackDescription(product)}
             {product.size ? ` · ${product.size}` : ''}
             {product.piecesPerPack ? ` · ${product.piecesPerPack} pieces` : ''}
             {brandName ? ` · ${brandName}` : ''}
@@ -240,7 +245,7 @@ export function ProductDetailPage() {
             Available stock
           </span>
           <div className="text-3xl font-bold text-[color:var(--color-accent-ink)] mt-2">
-            {product.stockPacks} {product.stockPacks === 1 ? 'pack' : 'packs'}
+            {formatUnitQuantity(product.stockPacks, baseUnitLabel(product))}
           </div>
           <p className="text-xs text-[color:var(--color-muted)] mt-2">{stockBreakdown}</p>
         </div>
@@ -248,28 +253,30 @@ export function ProductDetailPage() {
         {/* Pack Price */}
         <div className="p-6 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
           <span className="text-xs font-semibold uppercase tracking-wider text-[color:var(--color-muted)]">
-            Pack price
+            {baseUnitLabel(product)} price
           </span>
           <div className="text-3xl font-bold text-[color:var(--color-ink)] mt-2">
             {formatNaira(product.retailPrice)}
           </div>
           <p className="text-xs text-[color:var(--color-muted)] mt-2">
             {product.piecesPerPack
-              ? `One pack of ${product.piecesPerPack}`
-              : 'Single pack selling price'}
+              ? `One ${baseUnitLabel(product)} of ${product.piecesPerPack}`
+              : `Single ${baseUnitLabel(product)} selling price`}
           </p>
         </div>
 
-        {/* Bag Price */}
+        {/* Larger unit price */}
         <div className="p-6 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
           <span className="text-xs font-semibold uppercase tracking-wider text-[color:var(--color-muted)]">
-            Bag price
+            {product.packName ? `${product.packName} price` : 'Larger-pack price'}
           </span>
           <div className="text-3xl font-bold text-[color:var(--color-ink)] mt-2">
             {formatNaira(product.bagPrice)}
           </div>
           <p className="text-xs text-[color:var(--color-muted)] mt-2">
-            {product.packsPerBag} {product.packsPerBag === 1 ? 'pack' : 'packs'} per bag
+            {product.packName
+              ? `${packSizeValue(product)} ${baseUnitLabel(product)} per ${product.packName}`
+              : 'No larger pack configured'}
           </p>
         </div>
       </div>
@@ -286,12 +293,16 @@ export function ProductDetailPage() {
           </div>
           <div className="py-3 flex items-center justify-between">
             <span className="text-[color:var(--color-muted)]">Base stock unit</span>
-            <span className="font-medium text-[color:var(--color-ink)]">Pack</span>
+            <span className="font-medium text-[color:var(--color-ink)]">
+              {baseUnitLabel(product)}
+            </span>
           </div>
           <div className="py-3 flex items-center justify-between">
-            <span className="text-[color:var(--color-muted)]">Bag conversion</span>
+            <span className="text-[color:var(--color-muted)]">Larger-pack conversion</span>
             <span className="font-medium text-[color:var(--color-ink)]">
-              {product.packsPerBag} packs per bag
+              {product.packName
+                ? `${packSizeValue(product)} ${baseUnitLabel(product)} per ${product.packName}`
+                : 'None (single-unit product)'}
             </span>
           </div>
           {product.piecesPerPack && (
@@ -304,7 +315,9 @@ export function ProductDetailPage() {
           )}
           {isOwner && (
             <div className="py-3 flex items-center justify-between">
-              <span className="text-[color:var(--color-muted)]">Cost per pack</span>
+              <span className="text-[color:var(--color-muted)]">
+                Cost per {baseUnitLabel(product)}
+              </span>
               <span className="font-medium text-[color:var(--color-ink)]">
                 {product.costPerPack ? formatNaira(product.costPerPack) : 'Not recorded yet'}
               </span>
@@ -377,7 +390,7 @@ export function ProductDetailPage() {
                   <tr className="bg-[color:var(--color-subtle)] border-b border-[color:var(--color-border)] text-[12px] font-medium text-[color:var(--color-muted)]">
                     <th className="py-3 px-4">Date</th>
                     <th className="py-3 px-4">Movement</th>
-                    <th className="py-3 px-4 text-right">Packs</th>
+                    <th className="py-3 px-4 text-right">{baseUnitLabel(product)}</th>
                     <th className="py-3 px-4">Reference</th>
                   </tr>
                 </thead>
@@ -434,7 +447,10 @@ export function ProductDetailPage() {
                             : 'text-[color:var(--color-ink)]'
                         }`}
                       >
-                        {isPositive ? `+${m.changePacks}` : `${m.changePacks}`} packs
+                        {formatUnitQuantity(
+                          isPositive ? m.changePacks : m.changePacks,
+                          baseUnitLabel(product),
+                        )}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-3">

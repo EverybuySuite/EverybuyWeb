@@ -7,6 +7,7 @@ import * as customersApi from '../../lib/api/customers';
 import { ApiError } from '../../lib/api/client';
 import { formatLongDate, formatMovementDate, formatNaira } from '../../lib/utils/format';
 import { toKobo } from '../../lib/utils/money';
+import { formatUnitQuantity } from '../../lib/units';
 import type { Customer, CustomerStatement, StatementSale } from '../../types/customer';
 import {
   normalisePaymentStatus,
@@ -390,7 +391,8 @@ export function SaleDetailPage() {
                 {missingCostItems.map((item) => (
                   <li key={item.id} className="text-xs text-[color:var(--color-ink)]">
                     {item.productName} · {item.quantity} × {unitLabel(item.unit)} (
-                    {item.quantity * item.packsPerUnit} packs) · Current proposed cost:{' '}
+                    {formatUnitQuantity(item.quantity * item.packsPerUnit, 'base units')}) · Current
+                    proposed cost:{' '}
                     {item.currentCostPerPack ? formatNaira(item.currentCostPerPack) : 'Unavailable'}
                   </li>
                 ))}
@@ -450,7 +452,7 @@ export function SaleDetailPage() {
                   {item.productName}{' '}
                   <span className="block text-xs font-normal text-[color:var(--color-muted)]">
                     {item.quantity} × {unitLabel(item.unit)} · {item.quantity * item.packsPerUnit}{' '}
-                    packs · Suggested now:{' '}
+                    base units · Suggested now:{' '}
                     {item.currentCostPerPack
                       ? formatNaira(item.currentCostPerPack)
                       : 'No current product cost'}
@@ -596,9 +598,9 @@ export function SaleDetailPage() {
                       </td>
                       <td className="py-3 px-4 text-sm text-[color:var(--color-muted)]">
                         {item.quantity} × {unitLabel(item.unit)}
-                        {item.unit !== 'Pack' && (
+                        {item.packsPerUnit !== 1 && (
                           <span className="block text-xs text-[color:var(--color-quiet)]">
-                            {item.packsPerUnit} packs each
+                            {item.packsPerUnit} base units each
                           </span>
                         )}
                       </td>
@@ -623,7 +625,7 @@ export function SaleDetailPage() {
                     </p>
                     <p className="text-xs text-[color:var(--color-muted)] mt-1">
                       {item.quantity} × {unitLabel(item.unit)}
-                      {item.unit !== 'Pack' ? ` · ${item.packsPerUnit} packs each` : ''}
+                      {item.packsPerUnit !== 1 ? ` · ${item.packsPerUnit} base units each` : ''}
                     </p>
                     <p className="text-xs text-[color:var(--color-muted)] mt-0.5">
                       {formatNaira(item.unitPrice)} each

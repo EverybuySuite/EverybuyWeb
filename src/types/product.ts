@@ -1,11 +1,14 @@
-export type PackName = 'Small Pack' | 'Twin Pack' | 'Jumbo Pack' | 'Wipes' | 'Pad' | 'Tissue';
+/** User-defined labels accepted by the backend (legacy labels remain valid). */
+export type PackName = string;
 
 export interface Product {
   id: string;
   name: string;
   categoryId: string;
   brandId: string;
-  packName: PackName;
+  baseUnit?: string;
+  packName: PackName | null;
+  packSize?: number | null;
   size: string | null;
   packsPerBag: number;
   piecesPerPack: number | null;
@@ -42,7 +45,9 @@ export interface Brand {
 export interface FindProductParams {
   page?: number;
   limit?: number;
-  packName?: PackName;
+  baseUnit?: string;
+  packName?: PackName | null;
+  packSize?: number | null;
   categoryId?: string;
   brandId?: string;
   size?: string;
@@ -52,7 +57,9 @@ export interface CreateProductInput {
   name: string;
   categoryId: string;
   brandId: string;
-  packName: PackName;
+  baseUnit?: string;
+  packName: PackName | null;
+  packSize?: number | null;
   size?: string | null;
   packsPerBag: number;
   piecesPerPack?: number | null;

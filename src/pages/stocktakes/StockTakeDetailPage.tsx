@@ -3,16 +3,17 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { StockTakeDetail, StockTakeItem } from '../../types/stocktake';
 import * as stockTakesApi from '../../lib/api/stockTakes';
+import * as productsApi from '../../lib/api/products';
 import {
   countedByLabel,
   describeStockTakeError,
   differenceFromExpected,
   formatPackDifference,
   isDraftStockTake,
-  pluralPacks,
   stockTakeProgress,
 } from '../../lib/stocktakes';
 import { formatLongDate, formatShortDate } from '../../lib/utils/format';
+import { formatUnitQuantity } from '../../lib/units';
 import { useAuth } from '../../app/auth/auth-context';
 import { StockTakeStatusBadge } from '../../components/stocktakes/StockTakeStatusBadge';
 import { CountStockModal } from '../../components/stocktakes/CountStockModal';
@@ -30,11 +31,15 @@ type PendingAction = 'finalize' | 'cancel';
 
 export function StockTakeDetailPage() {
   const { cancelStockTake, fetchStockTake, finalizeStockTake } = useBusinessApi(stockTakesApi);
+  const { fetchProducts } = useBusinessApi(productsApi);
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { isOwner, user } = useAuth();
 
   const [stockTake, setStockTake] = useState<StockTakeDetail | null>(null);
+  const [productUnits, setProductUnits] = useState<
+    Map<string, { baseUnit?: string; packSize?: number | null }>
+  >(() => new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -55,9 +60,20 @@ export function StockTakeDetailPage() {
       setError(null);
 
       try {
-        const result = await fetchStockTake(id);
+        const [result, products] = await Promise.all([
+          fetchStockTake(id),
+          fetchProducts({ limit: 100 }),
+        ]);
         if (ignore) return;
         setStockTake(result);
+        setProductUnits(
+          new Map(
+            products.map((product) => [
+              product.id,
+              { baseUnit: product.baseUnit, packSize: product.packSize },
+            ]),
+          ),
+        );
       } catch (err: unknown) {
         if (ignore) return;
         setError(describeStockTakeError(err, 'load'));
@@ -71,7 +87,7 @@ export function StockTakeDetailPage() {
     return () => {
       ignore = true;
     };
-  }, [id, reloadKey, fetchStockTake]);
+  }, [id, reloadKey, fetchStockTake, fetchProducts]);
 
   const handleCountSaved = useCallback(() => {
     setReloadKey((key) => key + 1);
@@ -143,6 +159,7 @@ export function StockTakeDetailPage() {
       item.countedPacks > item.stockAtCountPacks &&
       item.costPerPack === null,
   );
+  const itemUnit = (item: StockTakeItem) => productUnits.get(item.productId) ?? item;
 
   return (
     <div className="max-w-6xl space-y-6 pb-12">
@@ -332,15 +349,15 @@ export function StockTakeDetailPage() {
                           {item.productName}
                         </div>
                         <div className="text-xs text-[color:var(--color-muted)]">
-                          {item.packName}
-                          {item.size ? ` · ${item.size}` : ''} · {item.packsPerBag} packs per bag
+                          {item.packName ?? `Single ${itemUnit(item).baseUnit ?? 'pack'}`}
+                          {item.size ? ` · ${item.size}` : ''}
+                          {item.packName
+                            ? ` · ${itemUnit(item).packSize ?? item.packsPerBag} ${itemUnit(item).baseUnit ?? 'pack'} per ${item.packName}`
+                            : ''}
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-right text-[color:var(--color-ink)]">
-                        {item.expectedPacks.toLocaleString()}{' '}
-                        <span className="text-xs text-[color:var(--color-muted)]">
-                          {pluralPacks(item.expectedPacks)}
-                        </span>
+                        {formatUnitQuantity(item.expectedPacks, itemUnit(item).baseUnit ?? 'pack')}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-right text-[color:var(--color-ink)]">
                         {item.countedPacks === null ? (
@@ -349,10 +366,10 @@ export function StockTakeDetailPage() {
                           </span>
                         ) : (
                           <>
-                            {item.countedPacks.toLocaleString()}{' '}
-                            <span className="text-xs text-[color:var(--color-muted)]">
-                              {pluralPacks(item.countedPacks)}
-                            </span>
+                            {formatUnitQuantity(
+                              item.countedPacks,
+                              itemUnit(item).baseUnit ?? 'pack',
+                            )}
                           </>
                         )}
                       </td>
@@ -379,7 +396,7 @@ export function StockTakeDetailPage() {
                         {draft ? (
                           <button
                             type="button"
-                            onClick={() => setCountingItem(item)}
+                            onClick={() => setCountingItem({ ...item, ...itemUnit(item) })}
                             className="text-xs font-semibold text-[color:var(--color-accent-ink)] hover:underline"
                           >
                             {item.countedPacks === null ? 'Count' : 'Recount'}
@@ -409,8 +426,11 @@ export function StockTakeDetailPage() {
                         {item.productName}
                       </div>
                       <div className="mt-0.5 text-xs text-[color:var(--color-muted)]">
-                        {item.packName}
-                        {item.size ? ` · ${item.size}` : ''} · {item.packsPerBag} packs per bag
+                        {item.packName ?? `Single ${itemUnit(item).baseUnit ?? 'pack'}`}
+                        {item.size ? ` · ${item.size}` : ''}
+                        {item.packName
+                          ? ` · ${itemUnit(item).packSize ?? item.packsPerBag} ${itemUnit(item).baseUnit ?? 'pack'} per ${item.packName}`
+                          : ''}
                       </div>
                     </div>
                     {difference !== null && (
@@ -426,7 +446,7 @@ export function StockTakeDetailPage() {
                     <div>
                       <dt className="text-[color:var(--color-muted)]">Expected</dt>
                       <dd className="font-semibold text-[color:var(--color-ink)]">
-                        {item.expectedPacks.toLocaleString()} packs
+                        {formatUnitQuantity(item.expectedPacks, itemUnit(item).baseUnit ?? 'pack')}
                       </dd>
                     </div>
                     <div>
@@ -434,7 +454,10 @@ export function StockTakeDetailPage() {
                       <dd className="font-semibold text-[color:var(--color-ink)]">
                         {item.countedPacks === null
                           ? 'Not counted'
-                          : `${item.countedPacks.toLocaleString()} packs`}
+                          : formatUnitQuantity(
+                              item.countedPacks,
+                              itemUnit(item).baseUnit ?? 'pack',
+                            )}
                       </dd>
                     </div>
                   </dl>
@@ -448,7 +471,7 @@ export function StockTakeDetailPage() {
                     {draft && (
                       <button
                         type="button"
-                        onClick={() => setCountingItem(item)}
+                        onClick={() => setCountingItem({ ...item, ...itemUnit(item) })}
                         className="h-9 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-xs font-semibold text-[color:var(--color-ink)] transition-colors hover:bg-[color:var(--color-subtle)]"
                       >
                         {item.countedPacks === null ? 'Count' : 'Recount'}

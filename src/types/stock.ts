@@ -1,6 +1,6 @@
 export type StockMovementType = 'Opening' | 'Receipt' | 'Sale' | 'Adjustment';
 export type StockChange = 'Add' | 'Sub';
-export type StockUnit = 'Bag' | 'Pack';
+export type StockUnit = string;
 
 export interface StockMovement {
   id: string;

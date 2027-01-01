@@ -6,11 +6,11 @@ import {
   countedPacksFromBags,
   describeStockTakeError,
   formatPackDifference,
-  pluralPacks,
   splitCountedPacks,
   validateCountInput,
 } from '../../lib/stocktakes';
 import { AlertCircleIcon, XIcon } from '../ui/Icons';
+import { formatUnitQuantity } from '../../lib/units';
 
 interface CountStockModalProps {
   stockTakeId: string;
@@ -20,7 +20,7 @@ interface CountStockModalProps {
 }
 
 /**
- * Records one product's physical count as whole bags plus loose packs and
+ * Records one product's physical count as whole larger packs plus loose base units and
  * sends the combined pack total the backend expects.
  *
  * The design's count screen separates cartons and loose packs; this project
@@ -33,9 +33,14 @@ export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountSt
   const bagsId = useId();
   const looseId = useId();
 
-  const initial = splitCountedPacks(item.countedPacks ?? 0, item.packsPerBag);
-  const [bags, setBags] = useState(String(initial.bags));
-  const [loosePacks, setLoosePacks] = useState(String(initial.loosePacks));
+  const baseLabel = item.baseUnit ?? 'pack';
+  const packLabel = item.packName ?? '';
+  const conversion = item.packSize ?? item.packsPerBag;
+  const initial = splitCountedPacks(item.countedPacks ?? 0, conversion);
+  const [bags, setBags] = useState(String(packLabel ? initial.bags : 0));
+  const [loosePacks, setLoosePacks] = useState(
+    String(packLabel ? initial.loosePacks : (item.countedPacks ?? 0)),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,9 +49,9 @@ export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountSt
       validateCountInput({
         bags,
         loosePacks,
-        packsPerBag: item.packsPerBag,
+        packsPerBag: conversion,
       }),
-    [bags, loosePacks, item.packsPerBag],
+    [bags, loosePacks, conversion],
   );
 
   const previewBags = Number(bags);
@@ -56,10 +61,10 @@ export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountSt
     Number.isInteger(previewLoose) &&
     previewBags >= 0 &&
     previewLoose >= 0 &&
-    item.packsPerBag > 0;
+    conversion > 0;
 
   const previewTotal = canPreviewNumbers
-    ? countedPacksFromBags(previewBags, previewLoose, item.packsPerBag)
+    ? countedPacksFromBags(previewBags, previewLoose, conversion)
     : null;
   const previewDifference = previewTotal === null ? null : previewTotal - item.expectedPacks;
 
@@ -107,7 +112,10 @@ export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountSt
             </h2>
             <p className="mt-1 truncate text-xs text-[color:var(--color-muted)]">
               {item.productName}
-              {item.size ? ` · ${item.size}` : ''} · {item.packsPerBag} packs per bag
+              {item.size ? ` · ${item.size}` : ''}
+              {packLabel
+                ? ` · ${conversion} ${baseLabel} per ${packLabel}`
+                : ' · single-unit product'}
             </p>
           </div>
           <button
@@ -130,7 +138,7 @@ export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountSt
               <div className="mt-0.5 text-lg font-bold text-[color:var(--color-ink)]">
                 {item.expectedPacks.toLocaleString()}{' '}
                 <span className="text-xs font-medium text-[color:var(--color-muted)]">
-                  {pluralPacks(item.expectedPacks)}
+                  {baseLabel}
                 </span>
               </div>
             </div>
@@ -147,7 +155,7 @@ export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountSt
                   <>
                     {item.stockAtCountPacks.toLocaleString()}{' '}
                     <span className="text-xs font-medium text-[color:var(--color-muted)]">
-                      {pluralPacks(item.stockAtCountPacks)}
+                      {baseLabel}
                     </span>
                   </>
                 )}
@@ -155,34 +163,36 @@ export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountSt
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor={bagsId}
-                className="block text-xs font-semibold text-[color:var(--color-ink)]"
-              >
-                Bags counted
-              </label>
-              <input
-                id={bagsId}
-                type="number"
-                min="0"
-                step="1"
-                inputMode="numeric"
-                value={bags}
-                onChange={(event) => {
-                  setBags(event.target.value);
-                  setError(null);
-                }}
-                className="h-11 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-sm text-[color:var(--color-ink)] focus:border-[color:var(--color-accent)] focus:outline-none"
-              />
-            </div>
+          <div className={`grid ${packLabel ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
+            {packLabel && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor={bagsId}
+                  className="block text-xs font-semibold text-[color:var(--color-ink)]"
+                >
+                  {packLabel || 'Larger pack'} counted
+                </label>
+                <input
+                  id={bagsId}
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputMode="numeric"
+                  value={bags}
+                  onChange={(event) => {
+                    setBags(event.target.value);
+                    setError(null);
+                  }}
+                  className="h-11 w-full rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-sm text-[color:var(--color-ink)] focus:border-[color:var(--color-accent)] focus:outline-none"
+                />
+              </div>
+            )}
             <div className="space-y-1.5">
               <label
                 htmlFor={looseId}
                 className="block text-xs font-semibold text-[color:var(--color-ink)]"
               >
-                Loose packs
+                Loose {baseLabel} units
               </label>
               <input
                 id={looseId}
@@ -204,7 +214,7 @@ export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountSt
             <span className="text-[color:var(--color-muted)]">Counted stock</span>
             <span className="text-right">
               <span className="font-bold text-[color:var(--color-ink)]">
-                {previewTotal === null ? '—' : `${previewTotal.toLocaleString()} packs`}
+                {previewTotal === null ? '—' : formatUnitQuantity(previewTotal, baseLabel)}
               </span>
               {previewDifference !== null && (
                 <span
@@ -216,7 +226,7 @@ export function CountStockModal({ stockTakeId, item, onClose, onSaved }: CountSt
                 >
                   {previewDifference === 0
                     ? 'Matches expected'
-                    : `Difference: ${formatPackDifference(previewDifference)}`}
+                    : `Difference: ${formatPackDifference(previewDifference).replace(/packs?$/, baseLabel)}`}
                 </span>
               )}
             </span>

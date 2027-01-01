@@ -8,6 +8,7 @@ import { formatShortDate } from '../../lib/utils/format';
 import { authClient } from '../../lib/auth-client';
 import { TeamSection } from '../../components/settings/TeamSection';
 import { ShopSettingsSection } from '../../components/settings/ShopSettingsSection';
+import { closeBusiness } from '../../lib/api/businesses';
 import {
   AlertCircleIcon,
   CheckCircleIcon,
@@ -610,7 +611,6 @@ function BusinessManagement({
           setBusy(true);
           setError('');
           try {
-            const { closeBusiness } = await import('../../lib/api/businesses');
             await closeBusiness(businessId);
             await onClosed();
           } catch (cause) {

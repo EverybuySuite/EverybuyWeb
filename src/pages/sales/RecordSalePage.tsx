@@ -9,6 +9,7 @@ import * as customersApi from '../../lib/api/customers';
 import * as salesApi from '../../lib/api/sales';
 import { toKobo, fromKobo } from '../../lib/utils/money';
 import { formatNaira } from '../../lib/utils/format';
+import { baseUnitLabel, formatUnitQuantity, unitOptions } from '../../lib/units';
 import { matchesSearch } from '../../lib/utils/search';
 import {
   defaultUnitPrice,
@@ -227,9 +228,9 @@ export function RecordSalePage() {
     const issues: string[] = [];
     for (const [productId, demanded] of packsDemandedByProduct.entries()) {
       const product = productMap.get(productId);
-      if (product && !hasStockForQuantity(product, 'Pack', demanded)) {
+      if (product && !hasStockForQuantity(product, baseUnitLabel(product), demanded)) {
         issues.push(
-          `Not enough stock for ${product.name}: ${demanded} packs requested, ${product.stockPacks} available.`,
+          `Not enough stock for ${product.name}: ${formatUnitQuantity(demanded, baseUnitLabel(product))} requested, ${formatUnitQuantity(product.stockPacks, baseUnitLabel(product))} available.`,
         );
       }
     }
@@ -286,7 +287,12 @@ export function RecordSalePage() {
       if (product.stockPacks < 1) return prev;
       return [
         ...prev,
-        { productId: product.id, unit: 'Pack', quantity: 1, unitPrice: product.retailPrice },
+        {
+          productId: product.id,
+          unit: baseUnitLabel(product),
+          quantity: 1,
+          unitPrice: product.retailPrice,
+        },
       ];
     });
   };
@@ -596,7 +602,7 @@ export function RecordSalePage() {
           Record a sale
         </h1>
         <p className="text-sm text-[color:var(--color-muted)]">
-          Sell packs or bags from the same stock balance.
+          Sell each product using its configured base unit or larger pack label.
         </p>
       </div>
 
@@ -659,7 +665,7 @@ export function RecordSalePage() {
                           >
                             {p.stockPacks === 0
                               ? 'Out of stock'
-                              : `${formatNaira(p.retailPrice)}/pack · ${p.stockPacks} left`}
+                              : `${formatNaira(p.retailPrice)}/${baseUnitLabel(p)} · ${formatUnitQuantity(p.stockPacks, baseUnitLabel(p))} left`}
                           </p>
                         </div>
                         <span
@@ -698,10 +704,15 @@ export function RecordSalePage() {
                             {line.product.size ? ` · ${line.product.size}` : ''}
                           </p>
                           <p className="text-xs text-[color:var(--color-muted)] mt-1">
-                            {line.unit === 'Bag'
-                              ? `${formatNaira(line.unitPrice)} per bag`
+                            {line.unit !== baseUnitLabel(line.product)
+                              ? `${formatNaira(line.unitPrice)} per ${line.unit}`
                               : `${formatNaira(line.unitPrice)} each`}{' '}
-                            · {line.product.stockPacks} packs available
+                            ·{' '}
+                            {formatUnitQuantity(
+                              line.product.stockPacks,
+                              baseUnitLabel(line.product),
+                            )}{' '}
+                            available
                           </p>
                           {line.product.costPerPack === null && (
                             <p
@@ -724,7 +735,7 @@ export function RecordSalePage() {
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <div className="inline-flex rounded-[8px] border border-[color:var(--color-border)] p-1 bg-[color:var(--color-subtle)]">
-                          {(['Pack', 'Half Bag', 'Bag'] as const)
+                          {unitOptions(line.product)
                             .filter((unit) => isSaleUnitAvailable(line.product, unit))
                             .map((unit) => {
                               const disabled = maxSaleQuantity(line.product, unit) < 1;
@@ -799,11 +810,13 @@ export function RecordSalePage() {
                           Negotiated price
                         </p>
                       )}
-                      {maxSaleQuantity(line.product, 'Bag') < 1 && (
-                        <p className="text-xs text-[color:var(--color-muted)]">
-                          Not enough packs for a bag.
-                        </p>
-                      )}
+                      {line.product.packName &&
+                        maxSaleQuantity(line.product, line.product.packName) < 1 && (
+                          <p className="text-xs text-[color:var(--color-muted)]">
+                            Not enough {baseUnitLabel(line.product)} units for a{' '}
+                            {line.product.packName}.
+                          </p>
+                        )}
                       <p
                         className={`text-right text-sm font-bold ${insufficient ? 'text-[color:var(--color-danger-ink)]' : 'text-[color:var(--color-ink)]'}`}
                       >

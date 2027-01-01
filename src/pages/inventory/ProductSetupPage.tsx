@@ -5,13 +5,17 @@ import * as productsApi from '../../lib/api/products';
 import { ApiError } from '../../lib/api/client';
 import { AlertCircleIcon } from '../../components/ui/Icons';
 import { SheetSelect } from '../../components/ui/SheetSelect';
-import type { Category, Brand, PackName } from '../../types/product';
-
-const PACK_NAMES: PackName[] = ['Small Pack', 'Twin Pack', 'Jumbo Pack', 'Wipes', 'Pad', 'Tissue'];
+import type { Category, Brand } from '../../types/product';
 
 export function ProductSetupPage() {
-  const { fetchProductById, fetchCategories, fetchBrands, createProduct, updateProduct } =
-    useBusinessApi(productsApi);
+  const {
+    fetchProductById,
+    fetchCategories,
+    fetchBrands,
+    fetchProducts,
+    createProduct,
+    updateProduct,
+  } = useBusinessApi(productsApi);
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
@@ -19,7 +23,8 @@ export function ProductSetupPage() {
   const nameId = useId();
   const brandSelectId = useId();
   const categorySelectId = useId();
-  const packNameSelectId = useId();
+  const packNameId = useId();
+  const baseUnitId = useId();
   const sizeId = useId();
   const piecesId = useId();
   const packsPerBagId = useId();
@@ -32,7 +37,8 @@ export function ProductSetupPage() {
   const [name, setName] = useState('');
   const [brandId, setBrandId] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [packName, setPackName] = useState<PackName>('Small Pack');
+  const [baseUnit, setBaseUnit] = useState('pack');
+  const [packName, setPackName] = useState<string | null>('Pack');
   const [size, setSize] = useState('');
   const [piecesPerPack, setPiecesPerPack] = useState('');
   const [packsPerBag, setPacksPerBag] = useState('');
@@ -49,6 +55,7 @@ export function ProductSetupPage() {
   // Reference lists
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
+  const [unitSuggestions, setUnitSuggestions] = useState<string[]>([]);
 
   // States
   const [loadingData, setLoadingData] = useState(true);
@@ -61,7 +68,11 @@ export function ProductSetupPage() {
 
     async function init() {
       try {
-        const [catsRes, brandsRes] = await Promise.all([fetchCategories(), fetchBrands()]);
+        const [catsRes, brandsRes, productsRes] = await Promise.all([
+          fetchCategories(),
+          fetchBrands(),
+          fetchProducts({ limit: 100 }),
+        ]);
 
         if (ignore) return;
         // Inactive catalog records remain visible on management screens only.
@@ -69,6 +80,15 @@ export function ProductSetupPage() {
         const activeBrands = brandsRes.filter((brand) => brand.active);
         setCategories(activeCategories);
         setBrands(activeBrands);
+        setUnitSuggestions(
+          [
+            ...new Set(
+              productsRes.flatMap((product) => [product.baseUnit ?? '', product.packName ?? '']),
+            ),
+          ]
+            .filter(Boolean)
+            .sort(),
+        );
 
         // Pre-select first category and brand if creating
         if (!isEdit) {
@@ -84,10 +104,11 @@ export function ProductSetupPage() {
             setName(prod.name);
             setBrandId(prod.brandId);
             setCategoryId(prod.categoryId);
+            setBaseUnit(prod.baseUnit ?? 'pack');
             setPackName(prod.packName);
             setSize(prod.size || '');
             setPiecesPerPack(prod.piecesPerPack ? String(prod.piecesPerPack) : '');
-            setPacksPerBag(String(prod.packsPerBag));
+            setPacksPerBag(prod.packSize === null ? '' : String(prod.packSize));
             setRetailPrice(prod.retailPrice);
             setBagPrice(prod.bagPrice);
             setMinRetailPrice(prod.minRetailPrice);
@@ -120,7 +141,7 @@ export function ProductSetupPage() {
     return () => {
       ignore = true;
     };
-  }, [id, isEdit, fetchBrands, fetchCategories, fetchProductById]);
+  }, [id, isEdit, fetchBrands, fetchCategories, fetchProductById, fetchProducts]);
 
   const validate = (): boolean => {
     const errors: Record<string, string> = {};
@@ -134,9 +155,13 @@ export function ProductSetupPage() {
     if (!categoryId) {
       errors.categoryId = 'Category is required';
     }
+    const baseUnitValue = baseUnit.trim();
+    if (!baseUnitValue || baseUnitValue.length > 40) {
+      errors.baseUnit = 'Enter a base stock unit between 1 and 40 characters';
+    }
     const bagNum = parseInt(packsPerBag, 10);
-    if (isNaN(bagNum) || bagNum <= 0) {
-      errors.packsPerBag = 'Packs per bag must be a positive integer';
+    if (packName && (isNaN(bagNum) || bagNum <= 0)) {
+      errors.packsPerBag = 'Pack size must be a positive integer';
     }
     if (piecesPerPack) {
       const pNum = parseInt(piecesPerPack, 10);
@@ -148,19 +173,20 @@ export function ProductSetupPage() {
     if (isNaN(retailNum) || retailNum <= 0) {
       errors.retailPrice = 'Pack price must be greater than zero';
     }
-    const bagPriceNum = parseFloat(bagPrice);
+    const effectiveBagPrice = packName ? bagPrice : retailPrice;
+    const bagPriceNum = parseFloat(effectiveBagPrice);
     if (isNaN(bagPriceNum) || bagPriceNum <= 0) {
-      errors.bagPrice = 'Bag price must be greater than zero';
+      errors.bagPrice = 'Larger-pack price must be greater than zero';
     }
     const minPack = Number(minRetailPrice);
     const minBag = Number(minBagPrice);
     if (!Number.isFinite(minPack) || minPack <= 0 || minPack > retailNum)
       errors.minRetailPrice =
         'Minimum must be greater than zero and no higher than and the default pack price';
-    if (!Number.isFinite(minBag) || minBag <= 0 || minBag > bagPriceNum)
+    if (packName && (!Number.isFinite(minBag) || minBag <= 0 || minBag > bagPriceNum))
       errors.minBagPrice =
         'Minimum must be greater than zero and no higher than and the default bag price';
-    if (halfBagPrice.trim() || minHalfBagPrice.trim()) {
+    if (packName && (halfBagPrice.trim() || minHalfBagPrice.trim())) {
       const half = Number(halfBagPrice),
         minHalf = Number(minHalfBagPrice);
       if (
@@ -171,7 +197,7 @@ export function ProductSetupPage() {
         minHalf > half
       )
         errors.minHalfBagPrice = 'Enter valid half-bag default and minimum prices';
-      if (bagNum % 2 !== 0) errors.halfBagPrice = 'Half Bag requires an even packs-per-bag value';
+      if (bagNum % 2 !== 0) errors.halfBagPrice = 'Half pack requires an even pack size';
     }
     const costTrimmed = costPerPack.trim();
     if (costTrimmed && !/^(?=.*[1-9])\d{1,10}(\.\d{1,4})?$/.test(costTrimmed)) {
@@ -194,16 +220,18 @@ export function ProductSetupPage() {
         name: name.trim(),
         brandId,
         categoryId,
-        packName,
+        baseUnit: baseUnit.trim(),
+        packName: packName?.trim() || null,
+        packSize: packName ? parseInt(packsPerBag, 10) : null,
         size: size.trim() || null,
         piecesPerPack: piecesPerPack ? parseInt(piecesPerPack, 10) : null,
-        packsPerBag: parseInt(packsPerBag, 10),
+        packsPerBag: packName ? parseInt(packsPerBag, 10) : 1,
         retailPrice: String(parseFloat(retailPrice)),
-        bagPrice: String(parseFloat(bagPrice)),
+        bagPrice: String(parseFloat(packName ? bagPrice : retailPrice)),
         minRetailPrice: minRetailPrice.trim(),
-        minBagPrice: minBagPrice.trim(),
-        halfBagPrice: halfBagPrice.trim() || null,
-        minHalfBagPrice: minHalfBagPrice.trim() || null,
+        minBagPrice: (packName ? minBagPrice : minRetailPrice).trim(),
+        halfBagPrice: packName ? halfBagPrice.trim() || null : null,
+        minHalfBagPrice: packName ? minHalfBagPrice.trim() || null : null,
         active,
         ...(costPerPack.trim() && (!isEdit || costPerPack.trim() !== (initialCostPerPack ?? ''))
           ? { costPerPack: costPerPack.trim() }
@@ -252,7 +280,7 @@ export function ProductSetupPage() {
           {isEdit ? 'Edit product' : 'Product setup'}
         </h1>
         <p className="text-sm text-[color:var(--color-muted)] mt-1">
-          Define pack and bag units before receiving stock.
+          Define the base unit and optional larger-pack conversion before receiving stock.
         </p>
       </div>
 
@@ -281,7 +309,7 @@ export function ProductSetupPage() {
       >
         <h2 className="text-lg font-bold text-[color:var(--color-ink)]">Product details</h2>
 
-        {/* Row 1: Product Name & Pack Name */}
+        {/* Row 1: Product Name & Pack type */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label
@@ -311,18 +339,32 @@ export function ProductSetupPage() {
 
           <div>
             <label
-              htmlFor={packNameSelectId}
+              htmlFor={packNameId}
               className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
             >
-              Pack type *
+              Larger pack type
             </label>
-            <SheetSelect
-              id={packNameSelectId}
-              label="Pack type"
-              value={packName}
-              onChange={(value) => setPackName(value as PackName)}
-              options={PACK_NAMES.map((pn) => ({ value: pn, label: pn }))}
+            <input
+              id={packNameId}
+              type="text"
+              list={`${packNameId}-suggestions`}
+              value={packName ?? ''}
+              onChange={(event) =>
+                setPackName(event.target.value.trim() ? event.target.value : null)
+              }
+              placeholder="Leave blank for single-unit product"
+              className="w-full h-[46px] px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors"
             />
+            <datalist id={`${packNameId}-suggestions`}>
+              {unitSuggestions
+                .filter((suggestion) => suggestion !== baseUnit)
+                .map((suggestion) => (
+                  <option key={suggestion} value={suggestion} />
+                ))}
+            </datalist>
+            <p className="mt-1 text-xs text-[color:var(--color-muted)]">
+              Enter any label, or leave empty for no larger pack.
+            </p>
           </div>
         </div>
 
@@ -430,16 +472,29 @@ export function ProductSetupPage() {
               Base stock unit
             </span>
             <input
+              id={baseUnitId}
               type="text"
-              value="Pack (standard)"
-              disabled
-              className="w-full h-[46px] px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-subtle)] text-[color:var(--color-muted)] text-sm cursor-not-allowed"
+              list={`${baseUnitId}-suggestions`}
+              value={baseUnit}
+              onChange={(event) => setBaseUnit(event.target.value)}
+              placeholder="e.g. bottle, piece, pack"
+              className="w-full h-[46px] px-3 rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors"
             />
+            <datalist id={`${baseUnitId}-suggestions`}>
+              {unitSuggestions.map((suggestion) => (
+                <option key={suggestion} value={suggestion} />
+              ))}
+            </datalist>
+            {validationErrors.baseUnit && (
+              <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">
+                {validationErrors.baseUnit}
+              </p>
+            )}
           </div>
         </div>
 
         <div className="border-t border-[color:var(--color-border)] pt-4">
-          <h2 className="text-lg font-bold text-[color:var(--color-ink)] mb-4">Bags & prices</h2>
+          <h2 className="text-lg font-bold text-[color:var(--color-ink)] mb-4">Units & prices</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -447,7 +502,7 @@ export function ProductSetupPage() {
                 htmlFor={packsPerBagId}
                 className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
               >
-                Packs per bag *
+                {packName ? `Base units per ${packName} *` : 'Single-unit product'}
               </label>
               <input
                 id={packsPerBagId}
@@ -455,7 +510,8 @@ export function ProductSetupPage() {
                 min="1"
                 value={packsPerBag}
                 onChange={(e) => setPacksPerBag(e.target.value)}
-                placeholder="e.g. 6"
+                placeholder={packName ? 'e.g. 6' : 'No larger pack'}
+                disabled={!packName}
                 className={`w-full h-[46px] px-3 rounded-[8px] border bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors ${
                   validationErrors.packsPerBag
                     ? 'border-[color:var(--color-danger-ink)]'
@@ -474,7 +530,7 @@ export function ProductSetupPage() {
                 htmlFor={retailPriceId}
                 className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
               >
-                Pack price (₦) *
+                {baseUnit || 'Base unit'} price (₦) *
               </label>
               <input
                 id={retailPriceId}
@@ -502,7 +558,7 @@ export function ProductSetupPage() {
                 htmlFor={bagPriceId}
                 className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
               >
-                Bag price (₦) *
+                {packName ? `${packName} price (₦) *` : 'Larger-pack price (₦)'}
               </label>
               <input
                 id={bagPriceId}
@@ -511,7 +567,8 @@ export function ProductSetupPage() {
                 min="0.01"
                 value={bagPrice}
                 onChange={(e) => setBagPrice(e.target.value)}
-                placeholder="e.g. 26000"
+                placeholder={packName ? 'e.g. 26000' : 'Uses base-unit price'}
+                disabled={!packName}
                 className={`w-full h-[46px] px-3 rounded-[8px] border bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors ${
                   validationErrors.bagPrice
                     ? 'border-[color:var(--color-danger-ink)]'
@@ -529,7 +586,7 @@ export function ProductSetupPage() {
           <div className="mt-4 max-w-md">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block text-xs font-semibold text-[color:var(--color-ink)]">
-                Minimum pack price (₦)
+                Minimum {baseUnit || 'base unit'} price (₦)
                 <input
                   inputMode="decimal"
                   value={minRetailPrice}
@@ -543,7 +600,7 @@ export function ProductSetupPage() {
                 )}
               </label>
               <label className="block text-xs font-semibold text-[color:var(--color-ink)]">
-                Minimum full-bag price (₦)
+                Minimum larger-pack price (₦)
                 <input
                   inputMode="decimal"
                   value={minBagPrice}
@@ -585,7 +642,7 @@ export function ProductSetupPage() {
               htmlFor={costPerPackId}
               className="block text-xs font-semibold text-[color:var(--color-ink)] mb-1.5"
             >
-              Acquisition cost per pack (₦) · optional
+              Acquisition cost per {baseUnit || 'base unit'} (₦) · optional
             </label>
             <input
               id={costPerPackId}
@@ -593,7 +650,7 @@ export function ProductSetupPage() {
               inputMode="decimal"
               value={costPerPack}
               onChange={(e) => setCostPerPack(e.target.value)}
-              placeholder="What you paid for one pack"
+              placeholder={`What you paid for one ${baseUnit || 'unit'}`}
               aria-describedby={`${costPerPackId}-help`}
               className={`w-full h-[46px] px-3 rounded-[8px] border bg-[color:var(--color-surface)] text-[color:var(--color-ink)] text-sm focus:border-[color:var(--color-accent)] focus:outline-none transition-colors ${
                 validationErrors.costPerPack
@@ -605,9 +662,9 @@ export function ProductSetupPage() {
               id={`${costPerPackId}-help`}
               className="text-xs text-[color:var(--color-muted)] mt-1"
             >
-              This is your acquisition cost, separate from pack and bag selling prices. Set it for
-              existing stock only when you know its value; leaving it blank does not change an
-              existing cost.
+              This is your acquisition cost, separate from base-unit and larger-pack selling prices.
+              Set it for existing stock only when you know its value; leaving it blank does not
+              change an existing cost.
             </p>
             {validationErrors.costPerPack && (
               <p className="text-xs text-[color:var(--color-danger-ink)] mt-1">
@@ -641,10 +698,11 @@ export function ProductSetupPage() {
         <div className="p-4 rounded-[8px] bg-[color:var(--color-warning-bg)] text-[color:var(--color-warning-ink)] flex items-start gap-3">
           <AlertCircleIcon size={20} className="shrink-0 mt-0.5" />
           <div className="text-xs">
-            <p className="font-semibold">Bag rules and permissions</p>
+            <p className="font-semibold">Unit rules and permissions</p>
             <p className="mt-0.5">
-              Pack price is the retail selling price. Bag price applies to wholesale bag orders.
-              Product creation and modifications are guarded by Owner authorization on the server.
+              The base-unit price is the retail selling price. The larger-pack price applies only
+              when a larger pack is configured. Product creation and modifications are guarded by
+              Owner authorization on the server.
             </p>
           </div>
         </div>
